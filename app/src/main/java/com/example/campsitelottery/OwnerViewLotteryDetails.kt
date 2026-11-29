@@ -145,11 +145,14 @@ fun OwnerViewLotteryDetails(
                 ),
             ) { Text(if (isDrawing) "Drawing..." else "Draw Now (Admin)") }
         }
-        OutlinedButton(
-            onClick = { navController.navigate("editLottery/${waitlistId}") },
-            modifier = Modifier.heightIn(min = 48.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) { Text("Edit") }
+        // Host only: co-listed owners see a read-only details view (US 02.04.08).
+        if (waitlist != null && waitlist!!.ownerId == deviceId) {
+            OutlinedButton(
+                onClick = { navController.navigate("editLottery/${waitlistId}") },
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Edit") }
+        }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(

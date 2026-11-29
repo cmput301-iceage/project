@@ -85,10 +85,12 @@ class BookingPolicyTest {
         rejects { validate(waitlist = lottery().copy(bookedEntrantIds = mutableListOf("winner"))) }
     }
 
-    @Test fun campsiteMustBeIncludedAndOwnedByLotteryOwner() {
+    @Test fun campsiteMustBeIncludedAndHaveAnOwner() {
         rejects { validate(waitlist = lottery().copy(campsiteIds = listOf("other"))) }
-        rejects { validate(campsite = site().copy(ownerId = "different-owner")) }
+        rejects { validate(campsite = site().copy(ownerId = "")) }
         rejects { validate(campsite = site().copy(campsiteId = "other")) }
+        // US 02.04.08: co-listed campsites may belong to another owner.
+        assertEquals(2, validate(campsite = site().copy(ownerId = "different-owner")).size)
     }
 
     @Test fun requiresAffirmativeConsentToExactDisplayedTerms() {
