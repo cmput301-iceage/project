@@ -83,8 +83,9 @@ object BookingPolicy {
         require(request.campsiteId == campsite.campsiteId && request.campsiteId in waitlist.campsiteIds) {
             "Choose a campsite included in this lottery."
         }
-        require(campsite.ownerId.isNotBlank() && campsite.ownerId == waitlist.ownerId) {
-            "This campsite no longer belongs to the lottery owner."
+        // US 02.04.08: co-listed sites may belong to other owners than the lottery creator.
+        require(campsite.ownerId.isNotBlank()) {
+            "This campsite has no owner and cannot be booked."
         }
         require(request.rulesAccepted) { "Read and accept the campsite rules and cancellation policy first." }
         require(request.acceptedRules == campsite.rules &&

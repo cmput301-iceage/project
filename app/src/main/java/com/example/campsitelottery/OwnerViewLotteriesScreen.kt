@@ -56,62 +56,111 @@ fun OwnerViewLotteriesScreen(
 
 
 
+    // US 02.04.08: show lotteries you host and ones that include your campsites.
     DisposableEffect(ownerId) {
         val db = FirebaseFirestore.getInstance()
+        var myCampsiteIds = emptySet<String>()
+        var hosted = emptyList<Waitlist>()
+        var involvingMine = emptyList<Waitlist>()
 
+        fun publishMerged() {
+            val merged = (hosted + involvingMine)
+                .associateBy { it.waitlistId }
+                .values
+                .sortedByDescending { it.registrationEndDate?.time ?: 0L }
+            lotteryList = merged
+            isLoading = false
 
-        val listener = db.collection("waitlists")
+            scope.launch {
+                try {
+                    campsiteNames = merged
+                        .flatMap { it.campsiteIds }
+                        .distinct()
+                        .associateWith { id ->
+                            db.collection("campsites").document(id)
+                                .get().await().getString("name") ?: ""
+                        }
+                    entrantNames = merged
+                        .flatMap { it.joinedEntrantIds }
+                        .distinct()
+                        .associateWith { id ->
+                            db.collection("users").document(id)
+                                .get().await().getString("name") ?: ""
+                        }
+                } catch (e: Exception) {
+                    Log.e("ViewLotteries", "Failed to lookup names", e)
+                    campsiteNames = merged
+                        .flatMap { it.campsiteIds }
+                        .distinct()
+                        .associateWith { it }
+                    entrantNames = merged
+                        .flatMap { it.joinedEntrantIds }
+                        .distinct()
+                        .associateWith { it }
+                }
+            }
+        }
+
+        fun refreshInvolvingMine(ids: Set<String>) {
+            if (ids.isEmpty()) {
+                involvingMine = emptyList()
+                publishMerged()
+                return
+            }
+            // array-contains-any allows up to 10 values per query.
+            val chunks = ids.toList().chunked(10)
+            scope.launch {
+                try {
+                    val found = mutableListOf<Waitlist>()
+                    for (chunk in chunks) {
+                        val snap = db.collection("waitlists")
+                            .whereArrayContainsAny("campsiteIds", chunk)
+                            .get()
+                            .await()
+                        found += snap.documents.mapNotNull { it.toObject(Waitlist::class.java) }
+                    }
+                    involvingMine = found.filter { wl ->
+                        wl.campsiteIds.any { it in ids }
+                    }
+                    publishMerged()
+                } catch (e: Exception) {
+                    Log.e("ViewLotteries", "Failed to load co-listed lotteries", e)
+                    involvingMine = emptyList()
+                    publishMerged()
+                }
+            }
+        }
+
+        val campsiteListener = db.collection("campsites")
             .whereEqualTo("ownerId", ownerId)
             .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e("ViewLotteries", "Failed to load owner campsites", error)
+                    return@addSnapshotListener
+                }
+                myCampsiteIds = snapshot?.documents
+                    ?.mapNotNull { it.getString("campsiteId") ?: it.id }
+                    ?.toSet()
+                    .orEmpty()
+                refreshInvolvingMine(myCampsiteIds)
+            }
 
+        val hostedListener = db.collection("waitlists")
+            .whereEqualTo("ownerId", ownerId)
+            .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     isLoading = false
                     return@addSnapshotListener
                 }
-
-                if (snapshot != null) {
-
-                    val lotteries = snapshot.documents.mapNotNull {
-                        it.toObject(Waitlist::class.java)
-                    }
-
-                    scope.launch { // launch coroutine, gets a snapshot, so not real time update, but reasonable
-                        try {
-                            campsiteNames = lotteries
-                                .flatMap { it.campsiteIds }
-                                .distinct()
-                                .associateWith { id ->
-                                    db.collection("campsites").document(id)
-                                        .get().await().getString("name") ?: ""
-                                }
-
-                            entrantNames = lotteries
-                                .flatMap { it.joinedEntrantIds }
-                                .distinct()
-                                .associateWith { id ->
-                                    db.collection("users").document(id)
-                                        .get().await().getString("name") ?: ""
-                                }
-                        } catch(e: Exception) {
-                            Log.e("ViewLotteries", "Failed to lookup names", e)
-                            campsiteNames = lotteries
-                                .flatMap { it.campsiteIds }
-                                .distinct()
-                                .associateWith { it }   // fall back to IDs
-                            entrantNames = lotteries
-                                .flatMap { it.joinedEntrantIds }
-                                .distinct()
-                                .associateWith { it }   // fall back to IDs
-                        }
-                    }
-
-                    lotteryList = lotteries
-                    isLoading = false
-                }
+                hosted = snapshot?.documents
+                    ?.mapNotNull { it.toObject(Waitlist::class.java) }
+                    .orEmpty()
+                publishMerged()
             }
 
         onDispose {
-            listener.remove()
+            campsiteListener.remove()
+            hostedListener.remove()
         }
     }
 
