@@ -174,15 +174,18 @@ fun OwnerViewLotteryDetails(
                     }
                 }
 
-                Button(
-                    onClick = { navController.navigate("editLottery/${waitlistId}") },
-                    shape = RectangleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = buttonColor,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text("Edit")
+                // Host only: co-listed owners see a read-only details view (US 02.04.08).
+                if (waitlist != null && waitlist!!.ownerId == deviceId) {
+                    Button(
+                        onClick = { navController.navigate("editLottery/${waitlistId}") },
+                        shape = RectangleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = buttonColor,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Edit")
+                    }
                 }
             }
         }
