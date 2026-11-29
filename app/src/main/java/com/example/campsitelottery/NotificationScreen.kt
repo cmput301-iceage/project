@@ -5,27 +5,29 @@
  */
 package com.example.campsitelottery
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -34,15 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
 import com.google.firebase.firestore.FirebaseFirestore
 
 /**
@@ -60,8 +61,7 @@ fun NotificationScreen(
     var notifications by remember { mutableStateOf<List<NotificationItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    val buttonColor = Color(0xFF283618)
-    val cardBg = Color(0xFFFEFAE0)
+    val colors = MaterialTheme.colorScheme
 
     DisposableEffect(deviceId) {
         val listener = FirebaseFirestore.getInstance()
@@ -87,24 +87,21 @@ fun NotificationScreen(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp)
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton"),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White)
-            ) {
-                Text("< Back")
-            }
-        }
+        ScreenHeader(
+            title = "Notifications",
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+                ) {
+                    Text("< Back")
+                }
+            },
+        )
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Notifications", fontSize = 24.sp, style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(16.dp))
 
         when {
@@ -115,13 +112,10 @@ fun NotificationScreen(
             }
 
             notifications.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "You have no notifications.",
-                        fontSize = 16.sp,
-                        modifier = Modifier.testTag("emptyNotifications")
-                    )
-                }
+                EmptyState(
+                    "You have no notifications.",
+                    textModifier = Modifier.testTag("emptyNotifications"),
+                )
             }
 
             else -> {
@@ -129,13 +123,14 @@ fun NotificationScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .testTag("notificationList")
+                        .testTag("notificationList"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(notifications, key = { it.notificationId }) { notification ->
+                        val isWin = notification.type == "LOTTERY_WIN" && notification.waitlistId.isNotBlank()
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp)
                                 .then(
                                     if (notification.type == "LOTTERY_WIN" && notification.waitlistId.isNotBlank()) {
                                         Modifier.clickable {
@@ -155,62 +150,55 @@ fun NotificationScreen(
                                         }
                                     } else Modifier
                                 ),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(
-                                containerColor = buttonColor,
-                                contentColor = cardBg
-                            )
+                                // A win with a booking still to make gets the warning tint
+                                containerColor = if (isWin) colors.tertiaryContainer else colors.surfaceContainerLow,
+                                contentColor = if (isWin) colors.onTertiaryContainer else colors.onSurface,
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, colors.outlineVariant),
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text(
                                     text = notification.title,
-                                    fontSize = 20.sp,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = cardBg
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = notification.message,
-                                    fontSize = 15.sp,
-                                    color = cardBg
+                                    style = MaterialTheme.typography.bodyLarge,
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = dateLongUIFormat(notification.timestamp),
-                                    fontSize = 12.sp,
-                                    color = cardBg.copy(alpha = 0.8f)
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (isWin) colors.onTertiaryContainer else colors.onSurfaceVariant,
                                 )
 
                                 if (notification.type == "LOTTERY_WIN" && notification.waitlistId.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
                                     Button(
                                         onClick = {
                                             navController.navigate("booking/${notification.waitlistId}")
                                         },
-                                        shape = RectangleShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = cardBg,
-                                            contentColor = buttonColor
-                                        )
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
                                         Text("Reserve Now")
                                     }
                                 } else if (notification.type == "RESERVATION") {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Button(
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    OutlinedButton(
                                         onClick = {
                                             navController.navigate("reservation")
                                         },
-                                        shape = RectangleShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = cardBg,
-                                            contentColor = buttonColor
-                                        )
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
                                         Text("View Reservation")
                                     }
                                 } else if (notification.type == "LOTTERY_JOINED") {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Button(
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    OutlinedButton(
                                         onClick = {
                                             if (notification.campsiteId.isNotBlank()) {
                                                 navController.navigate("campsiteInfo/${notification.campsiteId}")
@@ -218,11 +206,7 @@ fun NotificationScreen(
                                                 navController.navigate("booking/${notification.waitlistId}")
                                             }
                                         },
-                                        shape = RectangleShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = cardBg,
-                                            contentColor = buttonColor
-                                        )
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
                                         Text("View Lottery Details")
                                     }

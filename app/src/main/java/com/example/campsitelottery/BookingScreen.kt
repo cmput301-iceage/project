@@ -1,7 +1,12 @@
 package com.example.campsitelottery
 
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +21,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,12 +39,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
 import java.util.Date
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -109,21 +120,44 @@ fun BookingScreen(
         runCatching { BookingPolicy.nights(checkIn, checkOut) }.getOrNull() else null
     val existing = options?.reservation
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Button(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier.testTag("toBackButton"),
-        ) { Text("Back") }
-        Spacer(Modifier.height(12.dp))
-        Text("Book your winning invitation", fontSize = 24.sp)
-        Spacer(Modifier.height(8.dp))
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("bookingError")) }
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+    ) {
+        ScreenHeader(
+            title = "Book your winning invitation",
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+                ) { Text("Back") }
+            },
+        )
+        Spacer(Modifier.height(16.dp))
+        error?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.error,
+                modifier = Modifier.testTag("bookingError"),
+            )
+            Spacer(Modifier.height(8.dp))
+        }
 
         when {
             loading -> CircularProgressIndicator(Modifier.testTag("bookingLoading"))
             declined -> {
-                Text("Invitation declined", modifier = Modifier.testTag("declineConfirmation"))
-                Text("You will not reserve a campsite through this invitation.")
+                Text(
+                    "Invitation declined",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("declineConfirmation"),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text("You will not reserve a campsite through this invitation.", style = MaterialTheme.typography.bodyLarge)
             }
             existing != null -> {
                 LazyColumn(
@@ -131,23 +165,47 @@ fun BookingScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, colors.outlineVariant),
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    if (existing.status == ReservationStatus.CONFIRMED) "Reservation confirmed"
+                                    else "Reservation: ${existing.status}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = colors.primary,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text("Confirmation ID: ${existing.reservationId}", style = MaterialTheme.typography.bodyLarge)
+                                Text("Campsite: ${existing.campsiteName.ifBlank {
+                                    options?.campsites?.firstOrNull { it.campsiteId == existing.campsiteId }?.name
+                                        ?: existing.campsiteId
+                                }}", style = MaterialTheme.typography.bodyLarge)
+                                Text("Check-in: ${existing.checkInDate?.let(BookingPolicy::format) ?: "—"}", style = MaterialTheme.typography.bodyLarge)
+                                Text("Check-out: ${existing.checkOutDate?.let(BookingPolicy::format) ?: "—"}", style = MaterialTheme.typography.bodyLarge)
+                                Text("Total: $${"%.2f".format(existing.totalPrice)}", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Text(
-                            if (existing.status == ReservationStatus.CONFIRMED) "Reservation confirmed"
-                            else "Reservation: ${existing.status}",
-                            fontSize = 22.sp,
+                            "This invitation has been used. Cancellation does not create a second invitation.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
                         )
-                        Text("Confirmation ID: ${existing.reservationId}")
-                        Text("Campsite: ${existing.campsiteName.ifBlank {
-                            options?.campsites?.firstOrNull { it.campsiteId == existing.campsiteId }?.name
-                                ?: existing.campsiteId
-                        }}")
-                        Text("Check-in: ${existing.checkInDate?.let(BookingPolicy::format) ?: "—"}")
-                        Text("Check-out: ${existing.checkOutDate?.let(BookingPolicy::format) ?: "—"}")
-                        Text("Total: $${"%.2f".format(existing.totalPrice)}")
-                        Text("This invitation has been used. Cancellation does not create a second invitation.")
                     }
                 }
-                Button(onClick = { navController.navigate("reservation") }) { Text("View my reservations") }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { navController.navigate("reservation") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("View my reservations") }
             }
             options != null -> {
                 val current = options!!
@@ -156,25 +214,38 @@ fun BookingScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
-                        Text(current.waitlist.lotteryName, fontSize = 20.sp)
-                        Text("Choose a campsite")
+                        Text(current.waitlist.lotteryName, style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Choose a campsite", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                     }
                     items(current.campsites, key = { it.campsiteId }) { site ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                                 .testTag("chooseCampsite_${site.campsiteId}")
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(
+                                    if (selectedId == site.campsiteId) colors.secondaryContainer
+                                    else colors.surfaceContainerLow,
+                                )
+                                .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium)
                                 .selectable(
                                     selected = selectedId == site.campsiteId, enabled = !busy,
                                     role = Role.RadioButton, onClick = { selectedId = site.campsiteId },
-                                ),
+                                )
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 8.dp),
                         ) {
                             RadioButton(
                                 selected = selectedId == site.campsiteId,
                                 enabled = !busy,
                                 onClick = null,
                             )
-                            Text("${site.name} — $${"%.2f".format(site.pricePerNight)}/night")
+                            Text(
+                                "${site.name} — $${"%.2f".format(site.pricePerNight)}/night",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (selectedId == site.campsiteId) colors.onSecondaryContainer else colors.onSurface,
+                            )
                         }
                     }
                     if (selected != null) {
@@ -182,17 +253,19 @@ fun BookingScreen(
                         val first = current.waitlist.bookingStartDate?.let(BookingPolicy::day)
                         val last = current.waitlist.bookingEndDate?.let(BookingPolicy::day)
                         item {
-                            Text("Stay dates are calendar dates, not times. Checkout does not occupy a night.")
+                            Text("Stay dates are calendar dates, not times. Checkout does not occupy a night.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             if (first != null && last != null && first <= last) {
-                                Text("Available stay period: ${BookingPolicy.format(Date(first))} through ${BookingPolicy.format(Date(last))} (inclusive nights)")
-                                Text("Latest checkout: ${BookingPolicy.format(Date(last + BookingPolicy.DAY_MILLIS))}")
-                            } else Text("This lottery has no valid stay period.")
+                                Text("Available stay period: ${BookingPolicy.format(Date(first))} through ${BookingPolicy.format(Date(last))} (inclusive nights)", style = MaterialTheme.typography.bodyMedium)
+                                Text("Latest checkout: ${BookingPolicy.format(Date(last + BookingPolicy.DAY_MILLIS))}", style = MaterialTheme.typography.bodyMedium)
+                            } else Text("This lottery has no valid stay period.", style = MaterialTheme.typography.bodyMedium)
                             val blocked = unavailable.sorted().filter {
                                 first != null && last != null && it in first..last
                             }
                             Text(
                                 if (blocked.isEmpty()) "No reserved nights in this period."
                                 else "Unavailable nights: ${blocked.joinToString { BookingPolicy.format(Date(it)) }}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (blocked.isEmpty()) colors.onSurfaceVariant else colors.tertiary,
                                 modifier = Modifier.testTag("unavailableNights"),
                             )
                         }
@@ -200,38 +273,63 @@ fun BookingScreen(
                             OutlinedTextField(
                                 value = checkInText, onValueChange = { checkInText = it },
                                 label = { Text("Check-in (yyyy-MM-dd)") }, singleLine = true,
+                                shape = MaterialTheme.shapes.small,
                                 enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("bookingCheckIn"),
                             )
+                            Spacer(Modifier.height(12.dp))
                             OutlinedTextField(
                                 value = checkOutText, onValueChange = { checkOutText = it },
                                 label = { Text("Check-out (yyyy-MM-dd)") }, singleLine = true,
+                                shape = MaterialTheme.shapes.small,
                                 enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("bookingCheckOut"),
                             )
-                            if (nights != null) Text("${nights.size} nights — total $${"%.2f".format(nights.size * selected.pricePerNight)}")
+                            if (nights != null) {
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    "${nights.size} nights — total $${"%.2f".format(nights.size * selected.pricePerNight)}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
                         }
                         item {
-                            Text("Campsite rules", fontSize = 20.sp)
-                            Text(selected.rules.ifBlank { "No additional campsite rules." }, Modifier.testTag("bookingRules"))
-                            Text("Cancellation policy", fontSize = 20.sp)
-                            Text(selected.cancellationPolicy.ifBlank { "No additional cancellation policy." }, Modifier.testTag("bookingPolicy"))
+                            SectionHeader("Campsite rules")
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                selected.rules.ifBlank { "No additional campsite rules." },
+                                Modifier.testTag("bookingRules"),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            SectionHeader("Cancellation policy")
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                selected.cancellationPolicy.ifBlank { "No additional cancellation policy." },
+                                Modifier.testTag("bookingPolicy"),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Spacer(Modifier.height(8.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.fillMaxWidth().testTag("bookingConsent")
                                     .toggleable(
                                         value = consent, enabled = !busy, role = Role.Checkbox,
                                         onValueChange = { consent = it },
-                                    ),
+                                    )
+                                    .heightIn(min = 48.dp),
                             ) {
                                 Checkbox(
                                     checked = consent, onCheckedChange = null, enabled = !busy,
                                 )
-                                Text("I have read and accept the campsite rules and cancellation policy.")
+                                Text(
+                                    "I have read and accept the campsite rules and cancellation policy.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             }
                         }
                         item {
                             Button(
                                 enabled = !busy && consent && nights != null,
-                                modifier = Modifier.fillMaxWidth().testTag("confirmBooking"),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("confirmBooking"),
                                 onClick = {
                                     val request = BookingRequest(
                                         waitlistId = waitlistId!!, entrantId = userId,
@@ -256,19 +354,26 @@ fun BookingScreen(
                                 },
                             ) { Text(if (busy) "Saving..." else "Confirm reservation") }
                         }
-                    } else item { Text("No campsites are available for this invitation.") }
+                    } else item { EmptyState("No campsites are available for this invitation.") }
                     item {
-                        TextButton(enabled = !busy, onClick = { refresh++ }, modifier = Modifier.testTag("refreshBooking")) {
+                        TextButton(enabled = !busy, onClick = { refresh++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("refreshBooking")) {
                             Text("Refresh availability")
                         }
-                        Button(
+                        TextButton(
                             enabled = !busy, onClick = { askDecline = true },
-                            modifier = Modifier.fillMaxWidth().testTag("declineBooking"),
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = colors.error,
+                                disabledContentColor = colors.onSurfaceVariant,
+                            ),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("declineBooking"),
                         ) { Text("Decline invitation") }
                     }
                 }
             }
-            !waitlistId.isNullOrBlank() -> Button(onClick = { refresh++ }) { Text("Retry") }
+            !waitlistId.isNullOrBlank() -> Button(
+                onClick = { refresh++ },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("Retry") }
         }
     }
     if (askDecline) {
@@ -277,7 +382,10 @@ fun BookingScreen(
             title = { Text("Decline this invitation?") },
             text = { Text("You will no longer be able to book through this lottery win.") },
             confirmButton = {
-                TextButton(enabled = !busy, onClick = {
+                Button(enabled = !busy, colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ), onClick = {
                     busy = true
                     repository.decline(waitlistId!!, userId, {
                         if (active.get()) { declined = true; busy = false; askDecline = false; error = null }

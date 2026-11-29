@@ -13,12 +13,20 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,27 +82,42 @@ fun CampsiteQrDialog(
         title = { Text("Campsite QR Code") },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (qrImage != null) {
-                    Image(
-                        bitmap = qrImage,
-                        contentDescription = "QR code for $campsiteName",
-                        modifier = Modifier.size(240.dp).testTag("qrCodeImage"),
-                    )
+                    // The code always sits on an opaque white backing so it scans in dark mode
+                    Box(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .background(androidx.compose.ui.graphics.Color.White)
+                            .padding(8.dp),
+                    ) {
+                        Image(
+                            bitmap = qrImage,
+                            contentDescription = "QR code for $campsiteName",
+                            modifier = Modifier.size(240.dp).testTag("qrCodeImage"),
+                        )
+                    }
                 } else {
-                    Text("Couldn't create a QR code for this campsite.")
+                    Text("Couldn't create a QR code for this campsite.", style = MaterialTheme.typography.bodyLarge)
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(campsiteName, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(campsiteName, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     "Scan this code in the app to open this campsite.",
+                    style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
                 saveMessage?.let {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(it, textAlign = TextAlign.Center, modifier = Modifier.testTag("qrSaveMessage"))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("qrSaveMessage"),
+                    )
                 }
             }
         },
@@ -102,7 +125,7 @@ fun CampsiteQrDialog(
             TextButton(onClick = onDismiss, modifier = Modifier.testTag("closeQrButton")) { Text("Close") }
         },
         dismissButton = {
-            TextButton(
+            Button(
                 onClick = {
                     saveMessage = null
                     saveLauncher.launch(CampsiteQrCode.fileNameFor(campsiteName))

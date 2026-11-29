@@ -8,9 +8,16 @@ package com.example.campsitelottery
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,7 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 
 /**
  * Star picker for rating a campsite.
@@ -41,8 +48,8 @@ fun RateCampsiteDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initialStars == null) "Rate this campsite" else "Change your rating") },
         text = {
-            Column {
-                Row(
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -50,20 +57,28 @@ fun RateCampsiteDialog(
                         val filled = (selected ?: 0) >= star
                         TextButton(
                             onClick = { selected = star },
-                            modifier = Modifier.testTag("star_$star"),
+                            contentPadding = PaddingValues(0.dp),
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = if (filled) MaterialTheme.colorScheme.tertiary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("star_$star"),
                         ) {
-                            Text(if (filled) "★" else "☆", fontSize = 32.sp)
+                            Text(if (filled) "★" else "☆", style = MaterialTheme.typography.headlineMedium)
                         }
                     }
                 }
                 Text(
                     selected?.let { "$it of ${RatingPolicy.MAX_STARS} stars" } ?: "Tap a star to choose",
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("selectedStarsText"),
                 )
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { selected?.let(onSubmit) },
                 enabled = selected != null,
                 modifier = Modifier.testTag("submitRatingButton"),

@@ -10,6 +10,7 @@ package com.example.campsitelottery
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,18 +23,16 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
 import com.google.firebase.firestore.FirebaseFirestore
 
 /**
@@ -153,156 +152,187 @@ fun HomeScreen(
         )
     }
 
-    // Format Screen Here
-    Column(
+    val activeFilters = CampsiteSearch.describe(filter)
+    val waitingForDates = filter.dateMillis != null && !waitlistsLoaded
+    val colors = MaterialTheme.colorScheme
+
+    // One scrolling list: the search panel scrolls away with the results
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp),
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            // Gaps only go between visible buttons, so a lone Profile button stays centered
-            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // hide button if user is not an `admin`
-            if (userState is UserState.Ready && userState.user.isAdmin) {
-                Button(
-                    onClick = { navController.navigate("adminDashboard") },
-                    shape = RectangleShape,
-                    modifier = Modifier.testTag("adminButton")
-                ) {
-                    Text("ADMIN")
-                }
-            }
-
-            // hide button if user is not an `owner`
-            if (userState is UserState.Ready && (userState.user.isOwner || userState.user.isAdmin)) {
-                Button(
-                    onClick = { navController.navigate("ownerDashboard") },
-                    shape = RectangleShape,
-                    modifier = Modifier.testTag("ownerButton")
-                ) {
-                    Text("Owner")
-                }
-            }
-
-            Button(
-                onClick = { navController.navigate("profile") },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toProfileButton")
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                color = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
             ) {
-                Text("Profile")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            OutlinedTextField(
-                value = filter.query,
-                onValueChange = { filter = filter.copy(query = it) },
-                label = { Text(text = "Search for Campsites", textAlign = TextAlign.Center) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth().testTag("searchField")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            // Results already update while typing; this just closes the keyboard
-            Button(
-                onClick = { focusManager.clearFocus() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("searchButton"),
-            ) {
-                Text("Search")
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            val activeFilters = CampsiteSearch.describe(filter)
-            Button(
-                onClick = { showFilterDialog = true },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("filterButton"),
-            ) {
-                Text(if (activeFilters.isEmpty()) "Filter" else "Filter (${activeFilters.size})")
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Button(
-                onClick = { scanQrCode() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("scanQrButton"),
-            ) {
-                Text("Scan QR")
-            }
-        }
-
-        qrError?.let {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("qrErrorText"))
-        }
-
-        // Which filters are on and how many campsites match (US 1.3)
-        // Date filtering needs the lotteries; wait for them so we don't flash "0 campsites"
-        val waitingForDates = filter.dateMillis != null && !waitlistsLoaded
-        if (!isLoading && !waitingForDates && (filter.hasFilters || filter.query.isNotBlank())) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().testTag("filterSummary"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val count = shownCampsites.size
-                val summary = buildString {
-                    append(if (count == 1) "1 campsite" else "$count campsites")
-                    val labels = CampsiteSearch.describe(filter)
-                    if (labels.isNotEmpty()) append(" · ").append(labels.joinToString(" · "))
-                }
-                Text(summary, modifier = Modifier.weight(1f))
-                if (filter.hasFilters) {
-                    TextButton(
-                        onClick = { filter = filter.copy(location = "", guests = null, dateMillis = null) },
-                        modifier = Modifier.testTag("clearFiltersInlineButton"),
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Clear filters")
+                        Text(
+                            text = "Campsites",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        FlowRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        ) {
+                            // hide button if user is not an `admin`
+                            if (userState is UserState.Ready && userState.user.isAdmin) {
+                                TextButton(
+                                    onClick = { navController.navigate("adminDashboard") },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("adminButton"),
+                                ) {
+                                    Text("ADMIN")
+                                }
+                            }
+
+                            // hide button if user is not an `owner`
+                            if (userState is UserState.Ready && (userState.user.isOwner || userState.user.isAdmin)) {
+                                TextButton(
+                                    onClick = { navController.navigate("ownerDashboard") },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("ownerButton"),
+                                ) {
+                                    Text("Owner")
+                                }
+                            }
+
+                            TextButton(
+                                onClick = { navController.navigate("profile") },
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("toProfileButton"),
+                            ) {
+                                Text("Profile")
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = filter.query,
+                        onValueChange = { filter = filter.copy(query = it) },
+                        label = { Text(text = "Search for Campsites") },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.small,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                        modifier = Modifier.fillMaxWidth().testTag("searchField")
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // Results already update while typing; this just closes the keyboard
+                        Button(
+                            onClick = { focusManager.clearFocus() },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("searchButton"),
+                        ) {
+                            Text("Search")
+                        }
+
+                        OutlinedButton(
+                            onClick = { showFilterDialog = true },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("filterButton"),
+                        ) {
+                            Text(if (activeFilters.isEmpty()) "Filter" else "Filter (${activeFilters.size})")
+                        }
+
+                        TextButton(
+                            onClick = { scanQrCode() },
+                            colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("scanQrButton"),
+                        ) {
+                            Text("Scan QR")
+                        }
+                    }
+
+                    qrError?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.error,
+                            modifier = Modifier.testTag("qrErrorText"),
+                        )
+                    }
+
+                    // Which filters are on and how many campsites match (US 1.3)
+                    // Date filtering needs the lotteries; wait for them so we don't flash "0 campsites"
+                    if (!isLoading && !waitingForDates && (filter.hasFilters || filter.query.isNotBlank())) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().testTag("filterSummary"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val count = shownCampsites.size
+                            val summary = buildString {
+                                append(if (count == 1) "1 campsite" else "$count campsites")
+                                val labels = CampsiteSearch.describe(filter)
+                                if (labels.isNotEmpty()) append(" · ").append(labels.joinToString(" · "))
+                            }
+                            Text(
+                                summary,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            if (filter.hasFilters) {
+                                TextButton(
+                                    onClick = { filter = filter.copy(location = "", guests = null, dateMillis = null) },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimaryContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("clearFiltersInlineButton"),
+                                ) {
+                                    Text("Clear filters")
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         // Replaced the dummy list view with real Firestore cards styled like OwnerDashboardScreen
         when {
             isLoading || waitingForDates -> {
-                Box(modifier = Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
             }
             campsitesList.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
-                    Text("No campsites available.", fontSize = 16.sp)
-                }
+                item { EmptyState("No campsites available.") }
             }
             shownCampsites.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
-                    Text(
+                item {
+                    EmptyState(
                         if (filter.dateMillis != null && waitlistsFailed) {
                             "Couldn't load lottery dates to filter by date."
                         } else if (filter.hasFilters) {
@@ -310,31 +340,42 @@ fun HomeScreen(
                         } else {
                             "No campsites match your search."
                         },
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().height(700.dp)
-                ) {
-                    items(shownCampsites, key = { it.campsiteId }) { campsite ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .testTag("toCampsitesButton")
-                                .clickable {
-                                    // Pass the actual clicked campsite ID to the info screen
-                                    navController.navigate("campsiteInfo/${campsite.campsiteId}")
-                                }
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = campsite.name, fontSize = 20.sp)
-                                Text(text = "Location: ${campsite.address}")
-                                Text(text = "Max Occupancy: ${campsite.maxOccupancy} | Price: $${campsite.pricePerNight}/night")
-                            }
+                items(shownCampsites, key = { it.campsiteId }) { campsite ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("toCampsitesButton")
+                            .clickable {
+                                // Pass the actual clicked campsite ID to the info screen
+                                navController.navigate("campsiteInfo/${campsite.campsiteId}")
+                            },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(
+                                text = campsite.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.primary,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Location: ${campsite.address}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Max Occupancy: ${campsite.maxOccupancy} | Price: $${campsite.pricePerNight}/night",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
                         }
                     }
                 }

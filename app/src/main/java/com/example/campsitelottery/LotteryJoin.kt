@@ -9,12 +9,18 @@
 package com.example.campsitelottery
 
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,12 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.StatusChip
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
@@ -407,13 +411,12 @@ fun LotteryJoinSection(
             loadError != null -> Text(
                 "Couldn't load this campsite's lotteries: $loadError",
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("lotteryLoadErrorText"),
             )
-            shown.isEmpty() && unreadableCount == 0 -> Text(
+            shown.isEmpty() && unreadableCount == 0 -> EmptyState(
                 "No lottery is open for this campsite right now.",
-                fontSize = 14.sp,
-                modifier = Modifier.testTag("noLotteryText"),
+                textModifier = Modifier.testTag("noLotteryText"),
             )
             else -> shown.forEachIndexed { index, lottery ->
                 if (index > 0) Spacer(modifier = Modifier.height(12.dp))
@@ -432,7 +435,7 @@ fun LotteryJoinSection(
             Text(
                 "Some of this campsite's lottery details couldn't be read.",
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.testTag("unreadableLotteriesText"),
             )
         }
@@ -454,10 +457,8 @@ private fun FeedbackText(feedback: LotteryFeedback) {
     val id = feedback.waitlistId
     Text(
         feedback.text,
-        fontSize = 14.sp,
-        // Unspecified keeps the screen's normal text colour; the theme's onSurface can be
-        // light (dynamic dark palette) while this screen's background stays light.
-        color = if (feedback.isError) MaterialTheme.colorScheme.error else Color.Unspecified,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (feedback.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.testTag(if (feedback.isError) "joinError_$id" else "joinMessage_$id"),
     )
 }
@@ -476,33 +477,72 @@ private fun LotteryEntry(
     val id = lottery.waitlistId
     // While saving, the label follows the action started, not what the list shows now.
     val savingLabel = saving?.let { if (it.joining) "Joining..." else "Leaving..." }
-    Column(modifier = Modifier.fillMaxWidth().testTag("lottery_$id")) {
+    val colors = MaterialTheme.colorScheme
+    // The chip colour follows the join status, not the wording of its explanation
+    val (chipContainer, chipContent) = when (status) {
+        JoinStatus.CAN_JOIN -> colors.primaryContainer to colors.onPrimaryContainer
+        JoinStatus.JOINED, JoinStatus.NOT_OPEN_YET -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> colors.surfaceVariant to colors.onSurfaceVariant
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("lottery_$id")) {
         Text(
             lottery.lotteryName.ifBlank { "Campsite lottery" },
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurface,
             modifier = Modifier.testTag("lotteryName_$id"),
         )
-        Text(LotteryJoinPolicy.registrationText(lottery), fontSize = 14.sp, modifier = Modifier.testTag("lotteryDates_$id"))
-        Text(LotteryJoinPolicy.spotsText(lottery), fontSize = 14.sp, modifier = Modifier.testTag("lotterySpots_$id"))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            LotteryJoinPolicy.registrationText(lottery),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.testTag("lotteryDates_$id"),
+        )
+        Text(
+            LotteryJoinPolicy.spotsText(lottery),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.testTag("lotterySpots_$id"),
+        )
         LotteryJoinPolicy.explanation(status, lottery)?.let {
-            Text(it, fontSize = 14.sp, modifier = Modifier.testTag("lotteryStatus_$id"))
+            Spacer(modifier = Modifier.height(8.dp))
+            StatusChip(
+                text = it,
+                containerColor = chipContainer,
+                contentColor = chipContent,
+                textModifier = Modifier.testTag("lotteryStatus_$id"),
+            )
         }
-        feedback?.let { FeedbackText(it) }
+        feedback?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            FeedbackText(it)
+        }
         when (status) {
-            JoinStatus.CAN_JOIN -> Button(
-                onClick = onJoin,
-                enabled = actionsEnabled,
-                shape = RectangleShape,
-                modifier = Modifier.fillMaxWidth().testTag("joinWaitlistButton_$id"),
-            ) { Text(savingLabel ?: "Join Lottery") }
-            JoinStatus.JOINED -> Button(
-                onClick = onLeave,
-                enabled = actionsEnabled,
-                shape = RectangleShape,
-                modifier = Modifier.fillMaxWidth().testTag("leaveWaitlistButton_$id"),
-            ) { Text(savingLabel ?: "Leave Lottery") }
+            JoinStatus.CAN_JOIN -> {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = onJoin,
+                    enabled = actionsEnabled,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("joinWaitlistButton_$id"),
+                ) { Text(savingLabel ?: "Join Lottery") }
+            }
+            JoinStatus.JOINED -> {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onLeave,
+                    enabled = actionsEnabled,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("leaveWaitlistButton_$id"),
+                ) { Text(savingLabel ?: "Leave Lottery") }
+            }
             else -> Unit
         }
+    }
     }
 }

@@ -5,8 +5,13 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +54,7 @@ fun SendMessageDialog(
         onDismissRequest = { if (!isSending) onDismiss() },
         title = { Text(title) },
         text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(
                 value = body,
                 onValueChange = {
@@ -63,12 +69,14 @@ fun SendMessageDialog(
                 minLines = 3,
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
+                shape = MaterialTheme.shapes.small,
             )
+            }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
-                    if (isSending) return@TextButton
+                    if (isSending) return@Button
                     isSending = true
                     error = null
                     messageRepository.sendMessage(

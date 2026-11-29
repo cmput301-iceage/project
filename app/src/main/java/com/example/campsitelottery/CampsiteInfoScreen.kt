@@ -27,14 +27,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,18 +52,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -339,49 +343,60 @@ fun CampsiteInfoScreen(
         )
     }
 
+    val colors = MaterialTheme.colorScheme
+    val backButton: @Composable () -> Unit = {
+        TextButton(
+            onClick = { navController.popBackStack() },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+        ) {
+            Text("Back")
+        }
+    }
+
+    // One scrolling body: header, facts, lottery, then the actions
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left,
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton"),
-            ) {
-                Text("Back")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         when {
             isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                backButton()
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     CircularProgressIndicator()
                 }
             }
             campsite == null -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Campsite details not found.", fontSize = 20.sp)
-                }
+                backButton()
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    "Campsite details not found.",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                )
             }
             else -> {
                 val imageUrl = campsite!!.imageUrl
                 val decodedBitmap = remember(imageUrl) { decodeCampsiteImageBitmap(imageUrl) }
 
+                ScreenHeader(title = campsite!!.name, navigation = backButton)
+
                 if (!imageUrl.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(16.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(190.dp)
-                            .background(Color(0xFFF5F5F5), RoundedCornerShape(8.dp))
-                            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                            .clip(MaterialTheme.shapes.large)
+                            .background(colors.surfaceContainerLow)
+                            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.large)
                             .testTag("campsiteImageContainer"),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -397,191 +412,73 @@ fun CampsiteInfoScreen(
                         } else {
                             Text(
                                 text = "Image stored: $imageUrl",
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
                                 modifier = Modifier
                                     .padding(12.dp)
                                     .testTag("campsiteImageFallback"),
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Text(text = campsite!!.name, fontSize = 40.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Location: ${campsite!!.address}", fontSize = 18.sp)
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Location: ${campsite!!.address}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Max Occupancy: ${campsite!!.maxOccupancy} | Price: $${campsite!!.pricePerNight}/night",
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Rating: ${RatingPolicy.summary(RatingPolicy.totalsOf(campsite!!))}",
-                    fontSize = 16.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                     modifier = Modifier.testTag("campsiteRatingText"),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = campsite!!.description, fontSize = 18.sp)
+                Text(
+                    text = campsite!!.description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                )
                 if (campsite!!.rules.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "Rules: ${campsite!!.rules}", fontSize = 14.sp)
+                    Text(
+                        text = "Rules: ${campsite!!.rules}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Column(modifier = Modifier.fillMaxWidth()) {
             imageUploadError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, modifier = Modifier.testTag("imageUploadErrorText"))
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("imageUploadErrorText"))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             imageUploadMessage?.let {
-                Text(it, fontSize = 14.sp, modifier = Modifier.testTag("imageUploadMessageText"))
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.testTag("imageUploadMessageText"))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             ratingError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, color = colors.error, style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(8.dp))
             }
             ratingMessage?.let {
-                Text(it, fontSize = 14.sp, modifier = Modifier.testTag("ratingMessageText"))
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.testTag("ratingMessageText"))
+                Spacer(modifier = Modifier.height(8.dp))
             }
             messageSentNotice?.let {
-                Text(it, fontSize = 14.sp, modifier = Modifier.testTag("messageSentText"))
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            if (isOwnerOfSite) {
-                Column(
-                    modifier = Modifier.weight(1f)   // takes the remaining space
-                ) {
-                    if (!reservedDates.isEmpty()) {
-
-                        Text("Reserved Dates", fontSize = 24.sp)
-
-                        LazyColumn(
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(reservedDates) { date ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    ) { Text(date.toString(), fontSize = 20.sp) }
-                                }
-                            }
-                        }
-                    }
-                    else {
-
-                        Text("No Dates Reserved", fontSize = 24.sp)
-
-                    }
-                }
-            }
-
-            if (canEdit) {
-                Button(
-                    onClick = { navController.navigate("registerCampsite/$campsiteId") },
-                    shape = RectangleShape,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Edit Campsite Details")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        imagePickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    enabled = !isUploadingImage,
-                    shape = RectangleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("uploadImageButton"),
-                ) {
-                    Text(if (isUploadingImage) "Uploading Image..." else "Upload Image")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = { showQrDialog = true },
-                    shape = RectangleShape,
-                    modifier = Modifier.fillMaxWidth().testTag("showQrCodeButton"),
-                ) {
-                    Text("Show QR Code")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            if (canDelete) {
-                Button(
-                    onClick = {
-                        FirebaseFirestore.getInstance()
-                            .collection("campsites")
-                            .document(campsiteId)
-                            .delete()
-                            .addOnSuccessListener { navController.popBackStack() }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                    shape = RectangleShape,
-                    modifier = Modifier.fillMaxWidth().testTag("deleteCampsiteButton"),
-                ) {
-                    Text("Delete Campsite", color = Color.White)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            if (campsite != null) {
-                Button(
-                    onClick = { navController.navigate("campsiteReviews/$campsiteId") },
-                    shape = RectangleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("toReviewsButton"),
-                ) {
-                    Text("Reviews")
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            if (canRate) {
-                Button(
-                    onClick = { showRateDialog = true },
-                    enabled = !isSubmittingRating,
-                    shape = RectangleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("rateCampsiteButton"),
-                ) {
-                    Text(
-                        when {
-                            isSubmittingRating -> "Saving rating..."
-                            myRating != null -> "Change My Rating ($myRating ★)"
-                            else -> "Rate Campsite"
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            if (!isOwnerOfSite && campsite != null && campsite!!.ownerId.isNotBlank()) {
-                Button(
-                    onClick = { showMessageOwnerDialog = true },
-                    shape = RectangleShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("messageOwnerButton"),
-                ) {
-                    Text("Message Owner")
-                }
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.testTag("messageSentText"))
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
@@ -597,6 +494,133 @@ fun CampsiteInfoScreen(
                     loadError = waitlistsError,
                     unreadableCount = unreadableWaitlists,
                 )
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            if (isOwnerOfSite) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (!reservedDates.isEmpty()) {
+                        SectionHeader("Reserved Dates")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            reservedDates.forEach { date ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                    border = BorderStroke(1.dp, colors.outlineVariant),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp)
+                                    ) { Text(date.toString(), style = MaterialTheme.typography.bodyLarge) }
+                                }
+                            }
+                        }
+                    } else {
+                        SectionHeader("No Dates Reserved")
+                    }
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            if (canEdit) {
+                OutlinedButton(
+                    onClick = { navController.navigate("registerCampsite/$campsiteId") },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text("Edit Campsite Details")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        imagePickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    enabled = !isUploadingImage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("uploadImageButton"),
+                ) {
+                    Text(if (isUploadingImage) "Uploading Image..." else "Upload Image")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showQrDialog = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("showQrCodeButton"),
+                ) {
+                    Text("Show QR Code")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (campsite != null) {
+                OutlinedButton(
+                    onClick = { navController.navigate("campsiteReviews/$campsiteId") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("toReviewsButton"),
+                ) {
+                    Text("Reviews")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (canRate) {
+                OutlinedButton(
+                    onClick = { showRateDialog = true },
+                    enabled = !isSubmittingRating,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("rateCampsiteButton"),
+                ) {
+                    Text(
+                        when {
+                            isSubmittingRating -> "Saving rating..."
+                            myRating != null -> "Change My Rating ($myRating ★)"
+                            else -> "Rate Campsite"
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (!isOwnerOfSite && campsite != null && campsite!!.ownerId.isNotBlank()) {
+                OutlinedButton(
+                    onClick = { showMessageOwnerDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("messageOwnerButton"),
+                ) {
+                    Text("Message Owner")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            if (canDelete) {
+                Spacer(modifier = Modifier.height(16.dp))
+                TextButton(
+                    onClick = {
+                        FirebaseFirestore.getInstance()
+                            .collection("campsites")
+                            .document(campsiteId)
+                            .delete()
+                            .addOnSuccessListener { navController.popBackStack() }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("deleteCampsiteButton"),
+                ) {
+                    Text("Delete Campsite")
+                }
             }
         }
     }

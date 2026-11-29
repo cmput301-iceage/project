@@ -6,17 +6,23 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -80,16 +85,17 @@ fun CampsiteFilterDialog(
         onDismissRequest = onDismiss,
         title = { Text("Filter campsites") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = location,
                     onValueChange = { location = it },
                     label = { Text("Location") },
                     placeholder = { Text("e.g. Jasper") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth().testTag("filterLocationField"),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
                     value = guestsText,
                     onValueChange = { guestsText = it },
@@ -99,29 +105,32 @@ fun CampsiteFilterDialog(
                         { Text("Enter a whole number above 0") }
                     },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth().testTag("filterGuestsField"),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     OutlinedButton(
                         onClick = { showDatePicker = true },
-                        modifier = Modifier.testTag("filterDateButton"),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("filterDateButton"),
                     ) {
                         Text(dateMillis?.let { CampsiteSearch.formatDate(it) } ?: "Any date")
                     }
                     if (dateMillis != null) {
-                        Spacer(modifier = Modifier.width(8.dp))
                         TextButton(
                             onClick = { dateMillis = null },
-                            modifier = Modifier.testTag("clearDateButton"),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("clearDateButton"),
                         ) { Text("Clear date") }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     onApply(
                         initial.copy(
@@ -136,7 +145,7 @@ fun CampsiteFilterDialog(
             ) { Text("Apply") }
         },
         dismissButton = {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(
                     onClick = { onApply(initial.copy(location = "", guests = null, dateMillis = null)) },
                     modifier = Modifier.testTag("clearFiltersButton"),

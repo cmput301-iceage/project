@@ -41,7 +41,7 @@ fun AppPolicyDialog(onDismiss: () -> Unit) {
                 AppPolicyText.sections.forEach { section ->
                     Text(section.title, style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(section.body, style = MaterialTheme.typography.bodyMedium)
+                    Text(section.body, style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(16.dp))
                 }
                 Text(

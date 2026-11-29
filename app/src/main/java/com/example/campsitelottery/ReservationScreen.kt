@@ -6,9 +6,11 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,14 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
+import com.example.campsitelottery.ui.theme.StatusChip
 import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -137,25 +145,25 @@ fun ReservationScreen(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp),
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left,
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton"),
-            ) {
-                Text("Back")
-            }
-        }
+        ScreenHeader(
+            title = "Reservations",
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+                ) {
+                    Text("Back")
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             Spacer(modifier = Modifier.height(8.dp))
         }
 
@@ -171,14 +179,13 @@ fun ReservationScreen(
                         .testTag("reservationsList"),
                 ) {
                     item {
-                        Text(
+                        SectionHeader(
                             "Active reservations",
-                            fontSize = 22.sp,
                             modifier = Modifier.testTag("activeReservationsHeader"),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         if (active.isEmpty()) {
-                            Text("No active reservations.", fontSize = 14.sp)
+                            EmptyState("No active reservations.")
                         }
                     }
                     items(active, key = { it.reservationId }) { reservation ->
@@ -195,15 +202,14 @@ fun ReservationScreen(
                     }
 
                     item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
+                        Spacer(modifier = Modifier.height(12.dp))
+                        SectionHeader(
                             "Past reservations",
-                            fontSize = 22.sp,
                             modifier = Modifier.testTag("pastReservationsHeader"),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         if (past.isEmpty()) {
-                            Text("No past reservations.", fontSize = 14.sp)
+                            EmptyState("No past reservations.")
                         }
                     }
                     items(past, key = { it.reservationId }) { reservation ->
@@ -244,25 +250,48 @@ private fun ReservationRow(
     cancelling: Boolean,
     onCancel: () -> Unit,
 ) {
-    Column(
+    val colors = MaterialTheme.colorScheme
+    // Chip colour follows the reservation's status value, not its display text
+    val (chipContainer, chipContent) = when (reservation.status) {
+        ReservationStatus.CONFIRMED -> colors.primaryContainer to colors.onPrimaryContainer
+        ReservationStatus.PENDING -> colors.tertiaryContainer to colors.onTertiaryContainer
+        else -> colors.surfaceVariant to colors.onSurfaceVariant
+    }
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("reservation_${reservation.reservationId}"),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Text(campsiteName, fontSize = 20.sp)
-        Text("Status: ${reservation.status}", fontSize = 14.sp)
-        val checkIn = reservation.checkInDate?.let { dateFormat.format(it) } ?: "—"
-        val checkOut = reservation.checkOutDate?.let { dateFormat.format(it) } ?: "—"
-        Text("Dates: $checkIn → $checkOut", fontSize = 14.sp)
-        if (showCancel) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(campsiteName, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Spacer(modifier = Modifier.height(4.dp))
-            Button(
-                onClick = onCancel,
-                enabled = !cancelling,
-                shape = RectangleShape,
-                modifier = Modifier.testTag("cancelReservation_${reservation.reservationId}"),
-            ) {
-                Text(if (cancelling) "Cancelling..." else "Cancel")
+            val checkIn = reservation.checkInDate?.let { dateFormat.format(it) } ?: "—"
+            val checkOut = reservation.checkOutDate?.let { dateFormat.format(it) } ?: "—"
+            Text(
+                "Dates: $checkIn → $checkOut",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            StatusChip(
+                text = "Status: ${reservation.status}",
+                containerColor = chipContainer,
+                contentColor = chipContent,
+            )
+            if (showCancel) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onCancel,
+                    enabled = !cancelling,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("cancelReservation_${reservation.reservationId}"),
+                ) {
+                    Text(if (cancelling) "Cancelling..." else "Cancel")
+                }
             }
         }
     }
