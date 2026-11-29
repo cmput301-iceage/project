@@ -139,6 +139,28 @@ object LotteryListingPolicy {
     ) == null
 
     /**
+     * Inclusive booking nights for a lottery stay window (start and end nights both count).
+     * Used for per-night listing claims that make create/edit atomic.
+     */
+    fun inclusiveBookingNights(start: Date, end: Date): List<Long> {
+        val first = BookingPolicy.day(start)
+        val last = BookingPolicy.day(end)
+        check(first <= last) { "Booking end must be on or after booking start." }
+        val count = ((last - first) / BookingPolicy.DAY_MILLIS) + 1
+        check(count in 1..BookingPolicy.MAX_NIGHTS.toLong()) {
+            "Choose a booking period of at most ${BookingPolicy.MAX_NIGHTS} nights."
+        }
+        return List(count.toInt()) { first + it * BookingPolicy.DAY_MILLIS }
+    }
+
+    /** Ensures [actorId] is the lottery host before edits. */
+    fun requireHost(waitlist: Waitlist, actorId: String) {
+        check(actorId.isNotBlank() && waitlist.ownerId == actorId) {
+            "Only the lottery host can edit this lottery."
+        }
+    }
+
+    /**
      * Validates selected campsites for publish. Throws [IllegalStateException] with a
      * user-facing message when a selection conflicts or the period is incomplete.
      */
@@ -156,6 +178,7 @@ object LotteryListingPolicy {
         check(BookingPolicy.day(proposedStart) <= BookingPolicy.day(proposedEnd)) {
             "Booking end must be on or after booking start."
         }
+        inclusiveBookingNights(proposedStart, proposedEnd)
         for (id in selectedCampsiteIds) {
             val conflict = conflictingWaitlist(
                 id, proposedStart, proposedEnd, existing, excludeWaitlistId,

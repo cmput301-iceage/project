@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -54,14 +55,13 @@ fun OwnerViewLotteriesScreen(
     var campsiteNames: Map<String, String> by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var entrantNames: Map<String, String> by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
-
-
-    // US 02.04.08: show lotteries you host and ones that include your campsites.
+    // US 02.04.08: show lotteries you host and ones that include your campsites (live).
     DisposableEffect(ownerId) {
         val db = FirebaseFirestore.getInstance()
         var myCampsiteIds = emptySet<String>()
         var hosted = emptyList<Waitlist>()
         var involvingMine = emptyList<Waitlist>()
+        var coListedListeners = listOf<ListenerRegistration>()
 
         fun publishMerged() {
             val merged = (hosted + involvingMine)
@@ -101,7 +101,13 @@ fun OwnerViewLotteriesScreen(
             }
         }
 
-        fun refreshInvolvingMine(ids: Set<String>) {
+        fun disposeCoListed() {
+            coListedListeners.forEach { it.remove() }
+            coListedListeners = emptyList()
+        }
+
+        fun listenInvolvingMine(ids: Set<String>) {
+            disposeCoListed()
             if (ids.isEmpty()) {
                 involvingMine = emptyList()
                 publishMerged()
@@ -109,25 +115,26 @@ fun OwnerViewLotteriesScreen(
             }
             // array-contains-any allows up to 10 values per query.
             val chunks = ids.toList().chunked(10)
-            scope.launch {
-                try {
-                    val found = mutableListOf<Waitlist>()
-                    for (chunk in chunks) {
-                        val snap = db.collection("waitlists")
-                            .whereArrayContainsAny("campsiteIds", chunk)
-                            .get()
-                            .await()
-                        found += snap.documents.mapNotNull { it.toObject(Waitlist::class.java) }
+            val chunkResults = MutableList(chunks.size) { emptyList<Waitlist>() }
+            coListedListeners = chunks.mapIndexed { index, chunk ->
+                db.collection("waitlists")
+                    .whereArrayContainsAny("campsiteIds", chunk)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            Log.e("ViewLotteries", "Co-listed waitlist listen failed", error)
+                            chunkResults[index] = emptyList()
+                        } else {
+                            chunkResults[index] = snapshot?.documents
+                                ?.mapNotNull { it.toObject(Waitlist::class.java) }
+                                .orEmpty()
+                                .filter { wl -> wl.campsiteIds.any { it in ids } }
+                        }
+                        involvingMine = chunkResults.flatten()
+                            .associateBy { it.waitlistId }
+                            .values
+                            .toList()
+                        publishMerged()
                     }
-                    involvingMine = found.filter { wl ->
-                        wl.campsiteIds.any { it in ids }
-                    }
-                    publishMerged()
-                } catch (e: Exception) {
-                    Log.e("ViewLotteries", "Failed to load co-listed lotteries", e)
-                    involvingMine = emptyList()
-                    publishMerged()
-                }
             }
         }
 
@@ -138,11 +145,14 @@ fun OwnerViewLotteriesScreen(
                     Log.e("ViewLotteries", "Failed to load owner campsites", error)
                     return@addSnapshotListener
                 }
-                myCampsiteIds = snapshot?.documents
+                val nextIds = snapshot?.documents
                     ?.mapNotNull { it.getString("campsiteId") ?: it.id }
                     ?.toSet()
                     .orEmpty()
-                refreshInvolvingMine(myCampsiteIds)
+                if (nextIds != myCampsiteIds) {
+                    myCampsiteIds = nextIds
+                    listenInvolvingMine(myCampsiteIds)
+                }
             }
 
         val hostedListener = db.collection("waitlists")
@@ -161,6 +171,7 @@ fun OwnerViewLotteriesScreen(
         onDispose {
             campsiteListener.remove()
             hostedListener.remove()
+            disposeCoListed()
         }
     }
 
@@ -193,10 +204,6 @@ fun OwnerViewLotteriesScreen(
         Text("  Lotteries", fontSize = 28.sp)
         Spacer(modifier = Modifier.height(16.dp))
 
-        // filter reservations
-
-
-        // Handle loading, empty, and populated states
         when {
             isLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -211,12 +218,11 @@ fun OwnerViewLotteriesScreen(
             else -> {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(lotteryList) { lottery ->
-                        // get info for card
-                         val campsiteName = lottery.campsiteIds.joinToString(", ") { id ->
-                             campsiteNames[id] ?: id
-                         }
-                        val entrantName = lottery.joinedEntrantIds ?: "Loading..."
+                        val campsiteName = lottery.campsiteIds.joinToString(", ") { id ->
+                            campsiteNames[id] ?: id
+                        }
                         val regEndDate = dateLongUIFormat(lottery.registrationEndDate)
+                        val isHost = lottery.ownerId == ownerId
 
                         Card(
                             modifier = Modifier
@@ -235,7 +241,9 @@ fun OwnerViewLotteriesScreen(
                                 Text(lottery.lotteryName, fontSize = 18.sp)
                                 Text(campsiteName)
                                 Text(text = "   Draw On: $regEndDate")
-
+                                if (!isHost) {
+                                    Text(text = "   Co-listed (view only)", fontSize = 12.sp)
+                                }
                             }
                         }
                     }

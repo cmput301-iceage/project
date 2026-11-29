@@ -6,6 +6,7 @@
  *
  * US 02.04.08: owners may list any campsites (including other owners') for a booking period,
  * blocked only when that campsite is already in another lottery with an overlapping booking window.
+ * Saves go through [FirestoreLotteryListingRepository] so overlap checks are atomic with claims.
  */
 package com.example.campsitelottery
 
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -37,6 +39,7 @@ fun CreateLotteryScreen(
 ) {
 
     val isEditing = waitlistId != null
+    val listingRepository = remember { FirestoreLotteryListingRepository() }
 
     var allCampsites by remember { mutableStateOf(listOf<Campsite>()) }
     var existingWaitlists by remember { mutableStateOf(listOf<Waitlist>()) }
@@ -50,14 +53,16 @@ fun CreateLotteryScreen(
     var numberOfWinners by remember { mutableStateOf("") }
     var maxCapacity by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var hostAuthorized by remember { mutableStateOf(!isEditing) }
 
     val scrollState = rememberScrollState()
 
     val bookStart = remember(bookStartStr) { runCatching { dateISOFormat().parse(bookStartStr) }.getOrNull() }
     val bookEnd = remember(bookEndStr) { runCatching { dateISOFormat().parse(bookEndStr) }.getOrNull() }
 
-    // All campsites + existing waitlists (for multi-owner listing + overlap checks).
-    LaunchedEffect(deviceId) {
+    // Campsites for the picker (create only) + live waitlists for availability UI hints.
+    DisposableEffect(deviceId) {
         val db = FirebaseFirestore.getInstance()
         db.collection("campsites")
             .get()
@@ -65,17 +70,18 @@ fun CreateLotteryScreen(
                 allCampsites = snapshot.documents.mapNotNull { it.toObject(Campsite::class.java) }
                     .sortedWith(compareByDescending<Campsite> { it.ownerId == deviceId }.thenBy { it.name })
             }
-        db.collection("waitlists")
-            .get()
-            .addOnSuccessListener { snapshot ->
+        val waitlistListener: ListenerRegistration = db.collection("waitlists")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
                 existingWaitlists = snapshot.documents.mapNotNull {
                     runCatching { it.bookingWaitlist() }.getOrNull()
                         ?: it.toObject(Waitlist::class.java)
                 }
             }
+        onDispose { waitlistListener.remove() }
     }
 
-    LaunchedEffect(waitlistId) {
+    LaunchedEffect(waitlistId, deviceId) {
         if (waitlistId == null) return@LaunchedEffect
         try {
             val wl = FirebaseFirestore.getInstance()
@@ -83,6 +89,12 @@ fun CreateLotteryScreen(
                 .get().await()
                 .toObject(Waitlist::class.java) ?: return@LaunchedEffect
 
+            if (wl.ownerId != deviceId) {
+                hostAuthorized = false
+                formError = "Only the lottery host can edit this lottery."
+                return@LaunchedEffect
+            }
+            hostAuthorized = true
             selectedCampsiteIds = wl.campsiteIds.toSet()
             lotteryName = wl.lotteryName
             regStartStr = wl.registrationStartDate?.let { dateISOFormat().format(it) } ?: ""
@@ -93,6 +105,7 @@ fun CreateLotteryScreen(
             maxCapacity = wl.maxWaitlistCapacity?.toString() ?: ""
         } catch (e: Exception) {
             Log.e("CreateLottery", "Failed to load lottery", e)
+            formError = e.message ?: "Failed to load lottery."
         }
     }
 
@@ -105,15 +118,11 @@ fun CreateLotteryScreen(
             excludeWaitlistId = waitlistId,
         )
 
-    // Drop selections that become invalid once booking dates reveal an overlap.
-    LaunchedEffect(bookStart, bookEnd, existingWaitlists, selectedCampsiteIds) {
-        if (bookStart == null || bookEnd == null) return@LaunchedEffect
-        val stillOk = selectedCampsiteIds.filter { id ->
-            LotteryListingPolicy.canListCampsite(
-                id, bookStart, bookEnd, existingWaitlists, waitlistId,
-            )
-        }.toSet()
-        if (stillOk != selectedCampsiteIds) selectedCampsiteIds = stillOk
+    // Edit mode: surface date conflicts without removing campsites from the lottery.
+    val editConflicts = remember(isEditing, selectedCampsiteIds, bookStart, bookEnd, existingWaitlists, waitlistId) {
+        if (!isEditing || bookStart == null || bookEnd == null) emptyList()
+        else selectedCampsiteIds.mapNotNull { id -> conflictFor(id) }
+            .distinctBy { it.waitlistId }
     }
 
     Column(
@@ -209,6 +218,18 @@ fun CreateLotteryScreen(
                         }
                     }
                 }
+            } else if (selectedCampsiteIds.isNotEmpty()) {
+                Text(
+                    text = "Campsites in this lottery: ${selectedCampsiteIds.size} (dates must not overlap other listings).",
+                    fontSize = 13.sp,
+                )
+                editConflicts.forEach { conflict ->
+                    Text(
+                        text = LotteryListingPolicy.conflictExplanation(conflict),
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -216,49 +237,56 @@ fun CreateLotteryScreen(
                 value = lotteryName,
                 onValueChange = { lotteryName = it },
                 label = { Text("Lottery Name / Title (e.g., Summer Group Draw)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = regStartStr,
                 onValueChange = { regStartStr = it },
                 label = { Text("Registration Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = regEndStr,
                 onValueChange = { regEndStr = it },
                 label = { Text("Registration End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = bookStartStr,
                 onValueChange = { bookStartStr = it },
                 label = { Text("Booking Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = bookEndStr,
                 onValueChange = { bookEndStr = it },
                 label = { Text("Booking End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = numberOfWinners,
                 onValueChange = { numberOfWinners = it },
                 label = { Text("Number of Winners to Draw") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             OutlinedTextField(
                 value = maxCapacity,
                 onValueChange = { maxCapacity = it },
                 label = { Text("Max Waitlist Capacity (Optional)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hostAuthorized && !saving,
             )
 
             formError?.let {
@@ -272,13 +300,19 @@ fun CreateLotteryScreen(
             onClick = {
                 formError = null
                 try {
+                    check(hostAuthorized) { "Only the lottery host can edit this lottery." }
                     val regStart = dateISOFormat().parse(regStartStr)
+                        ?: error("Invalid registration start date.")
                     val regEnd = dateISOFormat().parse(regEndStr)
+                        ?: error("Invalid registration end date.")
                     val parsedBookStart = dateISOFormat().parse(bookStartStr)
+                        ?: error("Invalid booking start date.")
                     val parsedBookEnd = dateISOFormat().parse(bookEndStr)
+                        ?: error("Invalid booking end date.")
                     val winnersCount = numberOfWinners.toIntOrNull() ?: 1
                     val capacity = maxCapacity.toIntOrNull()
 
+                    // UI hint check (still keep membership). Atomic save re-checks with claims.
                     LotteryListingPolicy.requireCanPublish(
                         selectedCampsiteIds = selectedCampsiteIds,
                         proposedStart = parsedBookStart,
@@ -287,48 +321,28 @@ fun CreateLotteryScreen(
                         excludeWaitlistId = waitlistId,
                     )
 
-                    val db = FirebaseFirestore.getInstance()
-
-                    if (waitlistId != null) {
-                        db.collection("waitlists").document(waitlistId)
-                            .update(
-                                mapOf(
-                                    "campsiteIds" to selectedCampsiteIds.toList(),
-                                    "lotteryName" to lotteryName.ifBlank { "Campsite Lottery" },
-                                    "registrationStartDate" to regStart,
-                                    "registrationEndDate" to regEnd,
-                                    "bookingStartDate" to parsedBookStart,
-                                    "bookingEndDate" to parsedBookEnd,
-                                    "numberOfWinnersToDraw" to winnersCount,
-                                    "maxWaitlistCapacity" to capacity
-                                )
-                            )
-                            .addOnSuccessListener { navController.popBackStack() }
-                            .addOnFailureListener { e ->
-                                Log.e("EditLottery", "Failed to save lottery", e)
-                                formError = e.message ?: "Failed to save lottery."
-                            }
-                    } else {
-                        val newWaitlist = Waitlist(
-                            campsiteIds = selectedCampsiteIds.toList(),
-                            ownerId = deviceId,
-                            lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
-                            registrationStartDate = regStart,
-                            registrationEndDate = regEnd,
-                            bookingStartDate = parsedBookStart,
-                            bookingEndDate = parsedBookEnd,
-                            numberOfWinnersToDraw = winnersCount,
-                            maxWaitlistCapacity = capacity,
-                            isDrawn = false
-                        )
-
-                        db.collection("waitlists").add(newWaitlist)
-                            .addOnSuccessListener { navController.popBackStack() }
-                            .addOnFailureListener { e ->
-                                Log.e("CreateLottery", "Failed to save lottery", e)
-                                formError = e.message ?: "Failed to publish lottery."
-                            }
-                    }
+                    saving = true
+                    listingRepository.save(
+                        waitlistId = waitlistId,
+                        ownerId = deviceId,
+                        campsiteIds = selectedCampsiteIds.toList(),
+                        lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
+                        registrationStartDate = regStart,
+                        registrationEndDate = regEnd,
+                        bookingStartDate = parsedBookStart,
+                        bookingEndDate = parsedBookEnd,
+                        numberOfWinnersToDraw = winnersCount,
+                        maxWaitlistCapacity = capacity,
+                        onSuccess = {
+                            saving = false
+                            navController.popBackStack()
+                        },
+                        onFailure = { e ->
+                            saving = false
+                            Log.e("CreateLottery", "Failed to save lottery", e)
+                            formError = unwrapMessage(e)
+                        },
+                    )
                 } catch (e: Exception) {
                     Log.e("CreateLottery", "Failed to parse or validate input", e)
                     formError = e.message ?: "Check your dates and campsite selection."
@@ -336,11 +350,27 @@ fun CreateLotteryScreen(
             },
             shape = RectangleShape,
             modifier = Modifier.fillMaxWidth(),
-            enabled = selectedCampsiteIds.isNotEmpty()
+            enabled = hostAuthorized && !saving && selectedCampsiteIds.isNotEmpty()
         ) {
-            Text(if (waitlistId != null) "Save Changes" else "Publish Lottery Listing")
+            Text(
+                when {
+                    saving -> "Saving..."
+                    waitlistId != null -> "Save Changes"
+                    else -> "Publish Lottery Listing"
+                }
+            )
         }
     }
+}
+
+private fun unwrapMessage(e: Exception): String {
+    var cur: Throwable? = e
+    while (cur != null) {
+        val msg = cur.message
+        if (!msg.isNullOrBlank() && cur is IllegalStateException) return msg
+        cur = cur.cause
+    }
+    return e.message ?: "Couldn't save the lottery."
 }
 
 @Composable

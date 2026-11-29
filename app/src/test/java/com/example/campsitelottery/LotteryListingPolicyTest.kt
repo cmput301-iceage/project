@@ -134,4 +134,21 @@ class LotteryListingPolicyTest {
         assertTrue(message.contains("ending before 2030-01-01"))
         assertTrue(message.contains("starting 2030-01-11"))
     }
+
+    @Test
+    fun inclusiveBookingNightsIncludeBothEnds() {
+        assertEquals(
+            listOf(date("2030-01-01").time, date("2030-01-02").time, date("2030-01-03").time),
+            LotteryListingPolicy.inclusiveBookingNights(date("2030-01-01"), date("2030-01-03")),
+        )
+    }
+
+    @Test
+    fun requireHostRejectsNonOwners() {
+        val wl = waitlist("a", listOf("site1"), "2030-01-01", "2030-01-10").copy(ownerId = "host")
+        LotteryListingPolicy.requireHost(wl, "host")
+        assertThrows(IllegalStateException::class.java) {
+            LotteryListingPolicy.requireHost(wl, "other")
+        }
+    }
 }
