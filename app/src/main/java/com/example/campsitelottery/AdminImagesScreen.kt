@@ -8,36 +8,14 @@ package com.example.campsitelottery
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -46,19 +24,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.StatusChip
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -99,9 +76,8 @@ private fun decodeBase64Image(raw: String): ImageBitmap? {
  */
 @Composable
 fun AdminImagesScreen(navController: NavController) {
-    val backgroundColor = Color(0xFFFEFAE0)
-    val buttonColor = Color(0xFF283618)
-    val cardColor = Color(0xFFFAF3DD)
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
 
     var ownerNames by remember { mutableStateOf(emptyMap<String, String>()) }
     var rawCampsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -212,25 +188,43 @@ fun AdminImagesScreen(navController: NavController) {
     pendingDeleteItem?.let { target ->
         AlertDialog(
             onDismissRequest = { if (!isDeleting) pendingDeleteItem = null },
-            title = { Text("Confirm Deletion") },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surfaceContainerHigh,
+            title = { Text("Confirm Deletion", style = typography.headlineSmall) },
             text = {
-                Text("Are you sure you want to delete this image for \"${target.campsiteName}\"?")
+                Text(
+                    "Are you sure you want to delete this image for \"${target.campsiteName}\"?",
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    style = typography.bodyLarge,
+                )
             },
             confirmButton = {
                 Button(
                     onClick = { confirmDeleteImage(target) },
                     enabled = !isDeleting,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
-                    modifier = Modifier.testTag("confirmDeleteImageButton"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError,
+                        disabledContainerColor = colors.surfaceContainerHighest,
+                        disabledContentColor = colors.onSurfaceVariant,
+                    ),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("confirmDeleteImageButton"),
                 ) {
-                    Text(if (isDeleting) "Deleting..." else "Yes", color = Color.White)
+                    Text(if (isDeleting) "Deleting..." else "Yes")
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { pendingDeleteItem = null },
                     enabled = !isDeleting,
-                    modifier = Modifier.testTag("cancelDeleteImageButton"),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.textButtonColors(
+                        disabledContainerColor = colors.surfaceContainerHighest,
+                        disabledContentColor = colors.onSurfaceVariant,
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("cancelDeleteImageButton"),
                 ) {
                     Text("No")
                 }
@@ -238,210 +232,142 @@ fun AdminImagesScreen(navController: NavController) {
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .statusBarsPadding()
-            .padding(16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+        LazyColumn(
+            modifier = if (!isLoading && visibleImages.isNotEmpty()) {
+                listModifier.testTag("adminImagesList")
+            } else listModifier,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                modifier = Modifier.testTag("backButton"),
-            ) {
-                Text("< Back")
-            }
-
-            Text(
-                text = "Images",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.testTag("imagesHeader"),
-            )
-
-            Spacer(modifier = Modifier.width(72.dp))
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search...") },
-                singleLine = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("imageSearchField"),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Box {
-                Button(
-                    onClick = { filterMenuExpanded = true },
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                    modifier = Modifier.testTag("imageFilterButton"),
-                ) {
-                    Text("Filter")
-                }
-                DropdownMenu(
-                    expanded = filterMenuExpanded,
-                    onDismissRequest = { filterMenuExpanded = false },
-                ) {
-                    ImageFilterMode.entries.forEach { mode ->
-                        DropdownMenuItem(
-                            text = { Text(mode.label) },
-                            onClick = {
-                                filterMode = mode
-                                filterMenuExpanded = false
-                            },
-                        )
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ScreenHeader(
+                        title = "Images",
+                        titleModifier = Modifier.testTag("imagesHeader"),
+                        navigation = {
+                            TextButton(
+                                onClick = { navController.popBackStack() },
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
+                            ) { Text("< Back") }
+                        },
+                    )
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Search...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("imageSearchField"),
+                        shape = MaterialTheme.shapes.small,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                        ),
+                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { filterMenuExpanded = true },
+                            shape = MaterialTheme.shapes.medium,
+                            colors = if (filterMode != ImageFilterMode.ALL) {
+                                ButtonDefaults.outlinedButtonColors(
+                                    containerColor = colors.secondaryContainer,
+                                    contentColor = colors.onSecondaryContainer,
+                                )
+                            } else ButtonDefaults.outlinedButtonColors(),
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("imageFilterButton"),
+                        ) { Text("Filter") }
+                        DropdownMenu(
+                            expanded = filterMenuExpanded,
+                            onDismissRequest = { filterMenuExpanded = false },
+                            containerColor = colors.surfaceContainerHigh,
+                        ) {
+                            ImageFilterMode.entries.forEach { mode ->
+                                DropdownMenuItem(
+                                    text = { Text(mode.label) },
+                                    onClick = {
+                                        filterMode = mode
+                                        filterMenuExpanded = false
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-
-        errorMessage?.let {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-        }
-        actionMessage?.let {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = it, color = buttonColor, fontSize = 14.sp)
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = buttonColor)
+            errorMessage?.let { error ->
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Box(Modifier.padding(16.dp)) { Text(error, style = typography.bodyMedium) }
+                    }
                 }
             }
-            visibleImages.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = if (searchQuery.isBlank()) {
-                            "No uploaded images found."
-                        } else {
-                            "No images match your search."
-                        },
-                        fontSize = 16.sp,
-                        modifier = Modifier.testTag("emptyImagesMessage"),
+            actionMessage?.let { feedback ->
+                item { StatusChip(feedback, colors.primaryContainer, colors.onPrimaryContainer) }
+            }
+            when {
+                isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                visibleImages.isEmpty() -> item {
+                    EmptyState(
+                        text = if (searchQuery.isBlank()) "No uploaded images found."
+                        else "No images match your search.",
+                        textModifier = Modifier.testTag("emptyImagesMessage"),
                     )
                 }
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("adminImagesList"),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(visibleImages, key = { it.campsiteId }) { item ->
-                        val decodedBitmap = remember(item.imageUrl) { decodeBase64Image(item.imageUrl) }
-
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = cardColor),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, buttonColor, RoundedCornerShape(8.dp))
-                                .testTag("imageCard_${item.campsiteId}"),
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(
-                                        text = "Campsite: ${item.campsiteName}",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
+                else -> items(visibleImages, key = { it.campsiteId }) { item ->
+                    val decodedBitmap = remember(item.imageUrl) { decodeBase64Image(item.imageUrl) }
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("imageCard_${item.campsiteId}"),
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Campsite: ${item.campsiteName}", style = typography.titleMedium)
+                            Text("Owner: ${item.ownerLabel}", style = typography.bodyMedium)
+                            Text(item.timeLabel, style = typography.bodySmall, color = colors.onSurfaceVariant)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                color = colors.surfaceContainerLowest,
+                                shape = MaterialTheme.shapes.large,
+                                border = BorderStroke(1.dp, colors.outlineVariant),
+                            ) {
+                                if (decodedBitmap != null) {
+                                    Image(
+                                        bitmap = decodedBitmap,
+                                        contentDescription = "Image for ${item.campsiteName}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxWidth().height(160.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Owner: ${item.ownerLabel}",
-                                        fontSize = 13.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = item.timeLabel,
-                                    fontSize = 12.sp,
-                                    color = Color.DarkGray,
-                                )
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(160.dp)
-                                        .background(Color.White, RoundedCornerShape(6.dp))
-                                        .border(1.dp, Color.Gray, RoundedCornerShape(6.dp)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (decodedBitmap != null) {
-                                        Image(
-                                            bitmap = decodedBitmap,
-                                            contentDescription = "Image for ${item.campsiteName}",
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize(),
+                                } else {
+                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Image Reference", style = typography.titleMedium)
+                                        Text(
+                                            item.imageUrl,
+                                            style = typography.bodyMedium,
+                                            color = colors.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
-                                    } else {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier.padding(12.dp),
-                                        ) {
-                                            Text(
-                                                text = "Image Reference",
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 14.sp,
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Text(
-                                                text = item.imageUrl,
-                                                fontSize = 12.sp,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(10.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                ) {
-                                    Button(
-                                        onClick = { pendingDeleteItem = item },
-                                        shape = RectangleShape,
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)),
-                                        modifier = Modifier
-                                            .size(width = 100.dp, height = 38.dp)
-                                            .testTag("deleteImageButton_${item.campsiteId}"),
-                                    ) {
-                                        Text("Delete", color = Color.White, fontSize = 14.sp)
                                     }
                                 }
                             }
+                            TextButton(
+                                onClick = { pendingDeleteItem = item },
+                                shape = MaterialTheme.shapes.medium,
+                                colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("deleteImageButton_${item.campsiteId}"),
+                            ) { Text("Delete") }
                         }
                     }
                 }

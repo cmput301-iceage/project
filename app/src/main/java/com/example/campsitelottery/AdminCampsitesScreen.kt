@@ -7,29 +7,11 @@
  */
 package com.example.campsitelottery
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,15 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.ScreenHeader
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
@@ -59,9 +40,6 @@ private const val CAMPSITES_COLLECTION = "campsites"
  */
 @Composable
 fun AdminCampsitesScreen(navController: NavController) {
-    val backgroundColor = Color(0xFFFEFAE0)
-    val buttonColor = Color(0xFF283618)
-
     var searchText by remember { mutableStateOf("") }
     val campsites = remember { mutableStateListOf<Campsite>() }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -116,138 +94,104 @@ fun AdminCampsitesScreen(navController: NavController) {
             }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .statusBarsPadding()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White),
-                modifier = Modifier.testTag("backButton"),
-            ) {
-                Text("< Back")
-            }
-
-            Text(
-                text = "Campsites",
-                fontSize = 35.sp,
-                modifier = Modifier.testTag("adminCampsitesHeader"),
-            )
-
-            Button(
-                onClick = { deleteSelected() },
-                enabled = selectedCampsiteId.isNotEmpty() && !isDeleting,
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White),
-                modifier = Modifier.testTag("deleteCampsiteButton"),
-            ) {
-                Text(if (isDeleting) "..." else "Delete")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        BasicTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            singleLine = true,
-            textStyle = TextStyle(
-                fontSize = 16.sp,
-                color = buttonColor,
-                textAlign = TextAlign.Center,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(42.dp)
-                .border(2.dp, buttonColor)
-                .padding(8.dp)
-                .wrapContentHeight(Alignment.CenterVertically)
-                .testTag("adminCampsitesSearch"),
-            decorationBox = { innerTextField ->
-                Box(contentAlignment = Alignment.Center) {
-                    if (searchText.isEmpty()) {
-                        Text("Search...", color = buttonColor, fontSize = 16.sp)
-                    }
-                    innerTextField()
-                }
-            },
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        errorMessage?.let {
-            Text(it, color = Color.Red, modifier = Modifier.testTag("adminCampsitesError"))
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .testTag("adminCampsitesList"),
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize().testTag("adminCampsitesList"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                ScreenHeader(
+                    title = "Campsites",
+                    titleModifier = Modifier.testTag("adminCampsitesHeader"),
+                    navigation = {
+                        TextButton(
+                            onClick = { navController.popBackStack() },
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
+                        ) { Text("< Back") }
+                    },
+                    actions = {
+                        TextButton(
+                            onClick = { deleteSelected() },
+                            enabled = selectedCampsiteId.isNotEmpty() && !isDeleting,
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("deleteCampsiteButton"),
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = colors.error,
+                                disabledContainerColor = colors.surfaceContainerHighest,
+                                disabledContentColor = colors.onSurfaceVariant,
+                            ),
+                        ) { Text(if (isDeleting) "..." else "Delete") }
+                    },
+                )
+                OutlinedTextField(
+                    value = searchText,
+                    onValueChange = { searchText = it },
+                    singleLine = true,
+                    placeholder = { Text("Search...") },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp).testTag("adminCampsitesSearch"),
+                    shape = MaterialTheme.shapes.small,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = colors.surface,
+                        unfocusedContainerColor = colors.surface,
+                    ),
+                )
+            }
+            errorMessage?.let { message ->
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
+                    ) {
+                        Box(Modifier.padding(16.dp)) { Text(message, Modifier.testTag("adminCampsitesError"), style = typography.bodyMedium) }
+                    }
+                }
+            }
             items(filtered, key = { it.campsiteId }) { campsite ->
                 val selected = selectedCampsiteId == campsite.campsiteId
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            selectedCampsiteId =
-                                if (selected) "" else campsite.campsiteId
-                        }
-                        .background(
-                            if (selected) buttonColor.copy(alpha = 0.3f) else backgroundColor,
-                        )
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .border(1.dp, buttonColor)
-                        .testTag("adminCampsite_${campsite.campsiteId}"),
+                Card(
+                    onClick = { selectedCampsiteId = if (selected) "" else campsite.campsiteId },
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("adminCampsite_${campsite.campsiteId}")
+                        .semantics { this.selected = selected },
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                    ),
+                    elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
+                    border = BorderStroke(1.dp, colors.outlineVariant),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(campsite.name.ifBlank { "(unnamed)" }, fontSize = 18.sp)
-                            Text(campsite.address.ifBlank { "No address" }, fontSize = 14.sp)
-                            Text(
-                                "Occupancy ${campsite.maxOccupancy} · $${campsite.pricePerNight}/night",
-                                fontSize = 12.sp,
-                            )
-                            Text(RatingPolicy.summary(RatingPolicy.totalsOf(campsite)), fontSize = 12.sp)
-                        }
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(campsite.name.ifBlank { "(unnamed)" }, style = typography.titleMedium)
+                        Text(campsite.address.ifBlank { "No address" }, style = typography.bodyMedium)
+                        Text("Occupancy ${campsite.maxOccupancy} · $${campsite.pricePerNight}/night", style = typography.bodyMedium)
+                        Text(RatingPolicy.summary(RatingPolicy.totalsOf(campsite)), style = typography.bodySmall)
                         // Open the campsite's ratings or reviews so an admin can remove ones that violate the app policy.
-                        // IntrinsicSize.Max makes both buttons as wide as the wider label.
-                        Column(modifier = Modifier.width(IntrinsicSize.Max)) {
-                            Button(
+                        // The actions wrap when both labels cannot fit on the same row.
+                        FlowRow(
+                            Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(
                                 onClick = { navController.navigate("adminCampsiteRatings/${campsite.campsiteId}") },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                                modifier = Modifier.fillMaxWidth().testTag("adminCampsiteRatings_${campsite.campsiteId}"),
-                            ) {
-                                Text("Ratings", color = Color.White)
-                            }
-                            Button(
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteRatings_${campsite.campsiteId}"),
+                            ) { Text("Ratings") }
+                            OutlinedButton(
                                 onClick = { navController.navigate("adminCampsiteReviews/${campsite.campsiteId}") },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
-                                modifier = Modifier.fillMaxWidth().testTag("adminCampsiteReviews_${campsite.campsiteId}"),
-                            ) {
-                                Text("Reviews", color = Color.White)
-                            }
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteReviews_${campsite.campsiteId}"),
+                            ) { Text("Reviews") }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

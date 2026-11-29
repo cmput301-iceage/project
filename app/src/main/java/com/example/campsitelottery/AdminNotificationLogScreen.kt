@@ -5,30 +5,14 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,11 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
 import com.google.firebase.firestore.FirebaseFirestore
 
 /**
@@ -58,9 +41,6 @@ fun AdminNotificationLogScreen(navController: NavController) {
     var searchQuery by remember { mutableStateOf("") }
     var showFilterDialog by remember { mutableStateOf(false) }
     val selectedTypes = remember { mutableStateMapOf<String, Boolean>() }
-
-    val buttonColor = Color(0xFF283618)
-    val cardBg = Color(0xFFFEFAE0)
 
     DisposableEffect(Unit) {
         val listener = FirebaseFirestore.getInstance()
@@ -97,127 +77,89 @@ fun AdminNotificationLogScreen(navController: NavController) {
         }.sortedByDescending { it.timestamp }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val hasSelectedTypes = selectedTypes.values.any { it }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White)
-            ) {
-                Text("< Back")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Admin Notification Logs", fontSize = 24.sp, style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = { Text("Search title or message...") },
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-
-            Button(
-                onClick = { showFilterDialog = true },
-                shape = RectangleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White)
-            ) {
-                Text("Filter")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+            item {
+                Column(
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ScreenHeader(title = "Admin Notification Logs", navigation = {
+                        TextButton(
+                            onClick = { navController.popBackStack() },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) { Text("< Back") }
+                    })
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = { Text("Search title or message...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        shape = MaterialTheme.shapes.small,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = colors.surface,
+                            unfocusedContainerColor = colors.surface,
+                        ),
+                    )
+                    OutlinedButton(
+                        onClick = { showFilterDialog = true },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = if (hasSelectedTypes) {
+                            ButtonDefaults.outlinedButtonColors(
+                                containerColor = colors.secondaryContainer,
+                                contentColor = colors.onSecondaryContainer,
+                            )
+                        } else ButtonDefaults.outlinedButtonColors(),
+                    ) { Text("Filter") }
                 }
             }
-
-            filteredNotifications.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
+            when {
+                isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                filteredNotifications.isEmpty() -> item {
+                    EmptyState(
                         if (notifications.isEmpty()) "No system notification logs recorded."
                         else "No notifications match your search/filter.",
-                        fontSize = 16.sp
                     )
                 }
-            }
-
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                ) {
-                    items(filteredNotifications, key = { it.notificationId.ifBlank { it.timestamp.time.toString() + it.userId } }) { notification ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = buttonColor,
-                                contentColor = cardBg
+                else -> items(filteredNotifications, key = { it.notificationId.ifBlank { it.timestamp.time.toString() + it.userId } }) { notification ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "[${notification.type}] ${notification.title}",
+                                style = typography.titleMedium,
+                                color = colors.secondary,
                             )
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(
-                                    text = "[${notification.type}] ${notification.title}",
-                                    fontSize = 18.sp,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = cardBg
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Recipient User ID: ${notification.userId}",
-                                    fontSize = 14.sp,
-                                    color = cardBg.copy(alpha = 0.9f)
-                                )
-                                if (notification.ownerId.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Owner ID: ${notification.ownerId}",
-                                        fontSize = 12.sp,
-                                        color = cardBg.copy(alpha = 0.8f)
-                                    )
-                                }
-                                if (notification.campsiteId.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = "Campsite ID: ${notification.campsiteId}",
-                                        fontSize = 12.sp,
-                                        color = cardBg.copy(alpha = 0.8f)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = notification.message,
-                                    fontSize = 14.sp,
-                                    color = cardBg
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = dateLongUIFormat(notification.timestamp),
-                                    fontSize = 12.sp,
-                                    color = cardBg.copy(alpha = 0.8f)
-                                )
+                            Text(notification.message, style = typography.bodyLarge)
+                            Text(
+                                dateLongUIFormat(notification.timestamp),
+                                style = typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                            Text("Recipient User ID: ${notification.userId}", style = typography.bodyMedium)
+                            if (notification.ownerId.isNotBlank()) {
+                                Text("Owner ID: ${notification.ownerId}", style = typography.bodyMedium, color = colors.onSurfaceVariant)
+                            }
+                            if (notification.campsiteId.isNotBlank()) {
+                                Text("Campsite ID: ${notification.campsiteId}", style = typography.bodyMedium, color = colors.onSurfaceVariant)
                             }
                         }
                     }
@@ -229,11 +171,16 @@ fun AdminNotificationLogScreen(navController: NavController) {
     if (showFilterDialog) {
         AlertDialog(
             onDismissRequest = { showFilterDialog = false },
-            title = { Text("Filter Notification Types") },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surfaceContainerHigh,
+            title = { Text("Filter Notification Types", style = typography.headlineSmall) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (availableTypes.isEmpty()) {
-                        Text("No notification types available.")
+                        EmptyState("No notification types available.")
                     } else {
                         availableTypes.forEach { typeName ->
                             val isChecked = selectedTypes[typeName] == true
@@ -246,7 +193,7 @@ fun AdminNotificationLogScreen(navController: NavController) {
                                     },
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(typeName)
+                                Text(typeName, modifier = Modifier.weight(1f), style = typography.bodyMedium)
                                 Checkbox(
                                     checked = isChecked,
                                     onCheckedChange = { checked ->
@@ -261,16 +208,22 @@ fun AdminNotificationLogScreen(navController: NavController) {
             confirmButton = {
                 Button(
                     onClick = { showFilterDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White)
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text("Apply")
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    selectedTypes.clear()
-                    showFilterDialog = false
-                }) {
+                TextButton(
+                    onClick = {
+                        selectedTypes.clear()
+                        showFilterDialog = false
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
                     Text("Clear All")
                 }
             }

@@ -14,15 +14,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
 import com.google.firebase.firestore.FirebaseFirestore
-import java.text.SimpleDateFormat
-import java.util.*
-import androidx.compose.ui.platform.LocalLocale
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -88,175 +85,203 @@ fun CreateLotteryScreen(
     }
 
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .imePadding()
-            .padding(16.dp)
+    val colors = MaterialTheme.colorScheme
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
+    )
+    val fieldModifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+    val fieldShape = MaterialTheme.shapes.small
+    Box(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Button(onClick = { navController.popBackStack() }, shape = RectangleShape) {
-            Text("Back")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = if(isEditing) "Edit Campsite Lottery" else "Create Campsite Lottery", fontSize = 24.sp)
-        Spacer(modifier = Modifier.height(16.dp))
-
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(scrollState),
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .verticalScroll(scrollState).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!isEditing){
-                Text(text = "Select Campsite(s) for Lottery:", fontSize = 16.sp)
-
-                if (ownerCampsites.isEmpty()) {
-                    Text(text = "You must register a campsite first before creating a lottery.")
-                } else {
-                    ownerCampsites.forEach { campsite ->
-                        val isSelected = selectedCampsiteIds.contains(campsite.campsiteId)
-                        Row(
+            ScreenHeader(
+                title = if (isEditing) "Edit Campsite Lottery" else "Create Campsite Lottery",
+                navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("Back") }
+                },
+            )
+            if (!isEditing) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Select Campsite(s) for Lottery:")
+                    if (ownerCampsites.isEmpty()) {
+                        EmptyState("You must register a campsite first before creating a lottery.")
+                    } else {
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                            shape = MaterialTheme.shapes.large,
+                            color = colors.surfaceContainerLow,
                         ) {
-                            Checkbox(
-                                checked = isSelected,
-                                onCheckedChange = { checked ->
-                                    selectedCampsiteIds = if (checked) {
-                                        selectedCampsiteIds + campsite.campsiteId
-                                    } else {
-                                        selectedCampsiteIds - campsite.campsiteId
+                            Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                ownerCampsites.forEach { campsite ->
+                                    val isSelected = selectedCampsiteIds.contains(campsite.campsiteId)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = { checked ->
+                                                selectedCampsiteIds = if (checked) {
+                                                    selectedCampsiteIds + campsite.campsiteId
+                                                } else {
+                                                    selectedCampsiteIds - campsite.campsiteId
+                                                }
+                                            },
+                                        )
+                                        Text(
+                                            text = "${campsite.name} (${campsite.address})",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
                                     }
                                 }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "${campsite.name} (${campsite.address})")
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = lotteryName,
                 onValueChange = { lotteryName = it },
                 label = { Text("Lottery Name / Title (e.g., Summer Group Draw)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = regStartStr,
                 onValueChange = { regStartStr = it },
                 label = { Text("Registration Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = regEndStr,
                 onValueChange = { regEndStr = it },
                 label = { Text("Registration End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = bookStartStr,
                 onValueChange = { bookStartStr = it },
                 label = { Text("Booking Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = bookEndStr,
                 onValueChange = { bookEndStr = it },
                 label = { Text("Booking End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = numberOfWinners,
                 onValueChange = { numberOfWinners = it },
                 label = { Text("Number of Winners to Draw") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
             )
 
             OutlinedTextField(
                 value = maxCapacity,
                 onValueChange = { maxCapacity = it },
                 label = { Text("Max Waitlist Capacity (Optional)") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
             )
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    try {
+                        val regStart = dateISOFormat().parse(regStartStr)
+                        val regEnd = dateISOFormat().parse(regEndStr)
+                        val bookStart = dateISOFormat().parse(bookStartStr)
+                        val bookEnd = dateISOFormat().parse(bookEndStr)
+                        val winnersCount = numberOfWinners.toIntOrNull() ?: 1
+                        val capacity = maxCapacity.toIntOrNull()
 
-        Button(
-            onClick = {
-                try {
+                        val db = FirebaseFirestore.getInstance()
 
-
-
-                    val regStart = dateISOFormat().parse(regStartStr)
-                    val regEnd = dateISOFormat().parse(regEndStr)
-                    val bookStart = dateISOFormat().parse(bookStartStr)
-                    val bookEnd = dateISOFormat().parse(bookEndStr)
-                    val winnersCount = numberOfWinners.toIntOrNull() ?: 1
-                    val capacity = maxCapacity.toIntOrNull()
-
-                    val db = FirebaseFirestore.getInstance()
-
-                    if (waitlistId != null) {
-                        // winners, and isDrawn are left untouched
-                        db.collection("waitlists").document(waitlistId)
-                            .update(
-                                mapOf(
-                                    "campsiteIds" to selectedCampsiteIds.toList(),
-                                    "lotteryName" to lotteryName.ifBlank { "Campsite Lottery" },
-                                    "registrationStartDate" to regStart,
-                                    "registrationEndDate" to regEnd,
-                                    "bookingStartDate" to bookStart,
-                                    "bookingEndDate" to bookEnd,
-                                    "numberOfWinnersToDraw" to winnersCount,
-                                    "maxWaitlistCapacity" to capacity
+                        if (waitlistId != null) {
+                            // winners, and isDrawn are left untouched
+                            db.collection("waitlists").document(waitlistId)
+                                .update(
+                                    mapOf(
+                                        "campsiteIds" to selectedCampsiteIds.toList(),
+                                        "lotteryName" to lotteryName.ifBlank { "Campsite Lottery" },
+                                        "registrationStartDate" to regStart,
+                                        "registrationEndDate" to regEnd,
+                                        "bookingStartDate" to bookStart,
+                                        "bookingEndDate" to bookEnd,
+                                        "numberOfWinnersToDraw" to winnersCount,
+                                        "maxWaitlistCapacity" to capacity
+                                    )
                                 )
+                                .addOnSuccessListener { navController.popBackStack() }
+                                .addOnFailureListener { e ->
+                                    Log.e("EditLottery", "Failed to save lottery", e)
+                                }
+                        } else {
+                            val newWaitlist = Waitlist(
+                                campsiteIds = selectedCampsiteIds.toList(),
+                                ownerId = deviceId,
+                                lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
+                                registrationStartDate = regStart,
+                                registrationEndDate = regEnd,
+                                bookingStartDate = bookStart,
+                                bookingEndDate = bookEnd,
+                                numberOfWinnersToDraw = winnersCount,
+                                maxWaitlistCapacity = capacity,
+                                isDrawn = false
                             )
-                            .addOnSuccessListener { navController.popBackStack() }
-                            .addOnFailureListener { e ->
-                                Log.e("EditLottery", "Failed to save lottery", e)
-                            }
-                    } else {
-                        val newWaitlist = Waitlist(
-                            campsiteIds = selectedCampsiteIds.toList(),
-                            ownerId = deviceId,
-                            lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
-                            registrationStartDate = regStart,
-                            registrationEndDate = regEnd,
-                            bookingStartDate = bookStart,
-                            bookingEndDate = bookEnd,
-                            numberOfWinnersToDraw = winnersCount,
-                            maxWaitlistCapacity = capacity,
-                            isDrawn = false
-                        )
 
-                        db.collection("waitlists").add(newWaitlist)
-                            .addOnSuccessListener { navController.popBackStack() }
-                            .addOnFailureListener { e ->
-                                Log.e("CreateLottery", "Failed to save lottery", e)
-                            }
+                            db.collection("waitlists").add(newWaitlist)
+                                .addOnSuccessListener { navController.popBackStack() }
+                                .addOnFailureListener { e ->
+                                    Log.e("CreateLottery", "Failed to save lottery", e)
+                                }
+                        }
+
+                    } catch (e: Exception) {
+                        // Handle parsing errors
+                        Log.e("CreateLottery", "Failed to parse input", e)
                     }
-
-                } catch (e: Exception) {
-                    // Handle parsing errors
-                    Log.e("CreateLottery", "Failed to parse input", e)
-                }
-            },
-            shape = RectangleShape,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = selectedCampsiteIds.isNotEmpty()
-        ) {
-            Text(if (waitlistId != null) "Save Changes" else "Publish Lottery Listing")
+                },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = colors.surfaceContainerHighest,
+                    disabledContentColor = colors.onSurfaceVariant,
+                ),
+                enabled = selectedCampsiteIds.isNotEmpty()
+            ) {
+                Text(if (waitlistId != null) "Save Changes" else "Publish Lottery Listing")
+            }
         }
     }
 }

@@ -6,8 +6,7 @@
  */
 package com.example.campsitelottery
 
-import android.provider.Settings
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,13 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.NavGroup
+import com.example.campsitelottery.ui.theme.NavRow
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
 import com.google.firebase.firestore.FirebaseFirestore
 
 /**
@@ -35,9 +34,6 @@ fun OwnerDashboardScreen(
     navController: NavController,
     deviceId: String
 ) {
-    val context = LocalContext.current
-
-
     var myCampsites by remember { mutableStateOf(listOf<Campsite>()) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -62,86 +58,83 @@ fun OwnerDashboardScreen(
             }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(onClick = { navController.popBackStack() }, shape = RectangleShape) {
-                Text("Back")
-            }
-            Button(onClick = { navController.navigate("registerCampsite") }, shape = RectangleShape) {
-                Text("+ Register New Campsite")
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Button(onClick = { navController.navigate("ownerViewReservationsScreen") }, shape = RectangleShape) {
-                Text("View Reservations")
-            }
-
-            Button(onClick = { navController.navigate("createLottery") }, shape = RectangleShape) {
-                Text("+ Create Lottery")
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Button(onClick = { navController.navigate("ownerViewLotteriesScreen") }, shape = RectangleShape) {
-                Text("View Lotteries")
-            }
-            Button(onClick = { navController.navigate("ownerViewNotifications") }, shape = RectangleShape) {
-                Text("View Notifications")
-            }
-        }
-        // Own row: a third button doesn't fit beside the two above on a phone screen.
-        Row(modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { navController.navigate("messages") }, shape = RectangleShape) {
-                Text("Messages")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("My Campsites", fontSize = 28.sp)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Handle loading, empty, and populated states
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+            item {
+                ScreenHeader(title = "Owner", navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("Back") }
+                })
+                FlowRow(
+                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = { navController.navigate("registerCampsite") },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) { Text("+ Register New Campsite") }
+                    OutlinedButton(
+                        onClick = { navController.navigate("createLottery") },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("+ Create Lottery") }
                 }
+                // Destination controls stay together and fit the available width.
+                NavGroup(
+                    { NavRow("View Reservations", { navController.navigate("ownerViewReservationsScreen") }) },
+                    { NavRow("View Lotteries", { navController.navigate("ownerViewLotteriesScreen") }) },
+                    { NavRow("View Notifications", { navController.navigate("ownerViewNotifications") }) },
+                    { NavRow("Messages", { navController.navigate("messages") }) },
+                )
+                SectionHeader("My Campsites", Modifier.padding(top = 24.dp))
             }
-            myCampsites.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("You haven't registered any campsites yet.", fontSize = 16.sp)
+            // Handle loading, empty, and populated states
+            when {
+                isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-            else -> {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(myCampsites) { campsite ->
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .clickable {
-                                    // Navigate to campsiteInfo route and pass the specific campsiteId
-                                    navController.navigate("campsiteInfo/${campsite.campsiteId}")
-                                }
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = campsite.name, fontSize = 20.sp)
-                                Text(text = "Location: ${campsite.address}")
-                                Text(text = "Max Occupancy: ${campsite.maxOccupancy} | Price: $${campsite.pricePerNight}/night")
-                            }
+                myCampsites.isEmpty() -> item {
+                    EmptyState("You haven't registered any campsites yet.")
+                }
+                else -> items(myCampsites) { campsite ->
+                    Card(
+                        onClick = {
+                            // Navigate to campsiteInfo route and pass the specific campsiteId
+                            navController.navigate("campsiteInfo/${campsite.campsiteId}")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLowest),
+                        elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(campsite.name, style = MaterialTheme.typography.titleMedium, color = colors.primary)
+                            Text(
+                                "Location: ${campsite.address}",
+                                Modifier.padding(top = 4.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                            )
+                            Text(
+                                "Max Occupancy: ${campsite.maxOccupancy} | Price: $${campsite.pricePerNight}/night",
+                                Modifier.padding(top = 8.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
                         }
                     }
                 }
@@ -149,4 +142,3 @@ fun OwnerDashboardScreen(
         }
     }
 }
-

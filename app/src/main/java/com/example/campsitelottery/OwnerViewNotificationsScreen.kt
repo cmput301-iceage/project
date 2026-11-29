@@ -1,26 +1,11 @@
 package com.example.campsitelottery
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -31,12 +16,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -59,8 +44,8 @@ fun OwnerViewNotificationsScreen(
     navController: NavController,
     ownerId: String
 ) {
-    val buttonColor = Color(0xFF283618)
-    val cardBg = Color(0xFFFEFAE0)
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
 
     var groups by remember { mutableStateOf<List<LotteryNotificationGroup>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -137,122 +122,75 @@ fun OwnerViewNotificationsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+        LazyColumn(
+            modifier = if (!isLoading && groups.isNotEmpty()) {
+                listModifier.testTag("ownerNotificationList")
+            } else listModifier,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White)
-            ) {
-                Text("< Back")
+            item {
+                ScreenHeader(title = "Sent Notifications", navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("< Back") }
+                })
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Sent Notifications", fontSize = 24.sp, style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+            when {
+                isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-
-            groups.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
+                groups.isEmpty() -> item {
+                    EmptyState(
                         "No notifications sent for your lotteries yet.",
-                        fontSize = 16.sp,
-                        modifier = Modifier.testTag("emptyOwnerNotifications")
+                        Modifier.testTag("emptyOwnerNotifications"),
                     )
                 }
-            }
-
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .testTag("ownerNotificationList")
-                ) {
-                    items(groups, key = { it.waitlistId }) { group ->
-                        val isExpanded = expandedWaitlists[group.waitlistId] ?: false
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp)
-                                .clickable {
-                                    expandedWaitlists[group.waitlistId] = !isExpanded
-                                },
-                            colors = CardDefaults.cardColors(
-                                containerColor = buttonColor,
-                                contentColor = cardBg
+                else -> items(groups, key = { it.waitlistId }) { group ->
+                    val isExpanded = expandedWaitlists[group.waitlistId] ?: false
+                    Card(
+                        onClick = { expandedWaitlists[group.waitlistId] = !isExpanded },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                        elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("${group.lotteryName} notifications", style = typography.titleMedium)
+                            Text(
+                                if (isExpanded) "▲ Hide" else "▼ View (${group.notifications.size})",
+                                modifier = Modifier.padding(top = 4.dp),
+                                style = typography.labelLarge,
+                                color = colors.primary,
                             )
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "${group.lotteryName} notifications",
-                                        fontSize = 18.sp,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = cardBg,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text(
-                                        text = if (isExpanded) "▲ Hide" else "▼ View (${group.notifications.size})",
-                                        fontSize = 14.sp,
-                                        color = cardBg.copy(alpha = 0.9f)
-                                    )
-                                }
-
-                                AnimatedVisibility(visible = isExpanded) {
+                            AnimatedVisibility(visible = isExpanded) {
+                                Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                                    SectionHeader("Notification History:")
                                     Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 12.dp)
+                                        modifier = Modifier.padding(top = 8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
-                                        Text(
-                                            text = "Notification History:",
-                                            fontSize = 14.sp,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = cardBg.copy(alpha = 0.8f)
-                                        )
-                                        Spacer(modifier = Modifier.height(6.dp))
-
                                         group.notifications.forEach { notif ->
                                             val recipientName = userNames[notif.userId] ?: notif.userId
                                             Card(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 4.dp),
-                                                colors = CardDefaults.cardColors(
-                                                    containerColor = cardBg,
-                                                    contentColor = buttonColor
-                                                )
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = MaterialTheme.shapes.medium,
+                                                colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                                                border = BorderStroke(1.dp, colors.outlineVariant),
                                             ) {
-                                                Column(modifier = Modifier.padding(12.dp)) {
+                                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(recipientName, style = typography.titleMedium, color = colors.secondary)
                                                     Text(
-                                                        text = recipientName,
-                                                        fontSize = 16.sp,
-                                                        style = MaterialTheme.typography.bodyLarge
-                                                    )
-                                                    Text(
-                                                        text = dateLongUIFormat(notif.timestamp),
-                                                        fontSize = 12.sp,
-                                                        color = buttonColor.copy(alpha = 0.7f)
+                                                        dateLongUIFormat(notif.timestamp),
+                                                        style = typography.bodySmall,
+                                                        color = colors.onSurfaceVariant,
                                                     )
                                                 }
                                             }
