@@ -121,8 +121,7 @@ fun AdminCampsitesScreen(navController: NavController) {
                             modifier = Modifier.heightIn(min = 48.dp).testTag("deleteCampsiteButton"),
                             colors = ButtonDefaults.textButtonColors(
                                 contentColor = colors.error,
-                                disabledContainerColor = colors.surfaceContainerHighest,
-                                disabledContentColor = colors.onSurfaceVariant,
+                                disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.8f),
                             ),
                         ) { Text(if (isDeleting) "..." else "Delete") }
                     },

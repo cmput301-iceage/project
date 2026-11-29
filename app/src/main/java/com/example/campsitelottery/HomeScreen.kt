@@ -177,19 +177,10 @@ fun HomeScreen(
                 contentColor = colors.onPrimaryContainer,
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "Campsites",
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         FlowRow(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                         ) {
                             // hide button if user is not an `admin`
                             if (userState is UserState.Ready && userState.user.isAdmin) {
@@ -221,6 +212,11 @@ fun HomeScreen(
                                 Text("Profile")
                             }
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Campsites",
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
