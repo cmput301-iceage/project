@@ -106,10 +106,11 @@ fun OwnerViewReservationDetailScreen(
             shape = MaterialTheme.shapes.medium,
         ) { Text("< Back") }
     }
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
-                .verticalScroll(rememberScrollState()).padding(16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val currentReservation = reservation

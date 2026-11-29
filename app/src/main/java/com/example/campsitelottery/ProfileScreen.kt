@@ -12,8 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -138,16 +135,13 @@ fun ProfileScreen(
 
     val colors = MaterialTheme.colorScheme
     Column(
-        // Scrollable + imePadding so the edit form's Save button stays reachable in
+        // Scrollable so the edit form's Save button stays reachable in
         // landscape, with large fonts, or with the keyboard open.
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-            .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = 24.dp),
     ) {
         ScreenHeader(
             title = "Profile",

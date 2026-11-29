@@ -159,13 +159,12 @@ fun HomeScreen(
     // One scrolling list: the search panel scrolls away with the results
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
+            .fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
             top = 8.dp,
-            bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            bottom = 24.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -93,12 +93,13 @@ fun CreateLotteryScreen(
     val fieldModifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     val fieldShape = MaterialTheme.shapes.small
     Box(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
-                .verticalScroll(scrollState).padding(16.dp),
+                .verticalScroll(scrollState)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ScreenHeader(

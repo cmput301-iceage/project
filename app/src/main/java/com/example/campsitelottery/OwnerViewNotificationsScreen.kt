@@ -122,13 +122,13 @@ fun OwnerViewNotificationsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
         LazyColumn(
             modifier = if (!isLoading && groups.isNotEmpty()) {
                 listModifier.testTag("ownerNotificationList")
             } else listModifier,
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

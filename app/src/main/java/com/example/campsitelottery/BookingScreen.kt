@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -34,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -124,9 +123,7 @@ fun BookingScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
         ScreenHeader(
             title = "Book your winning invitation",
@@ -160,11 +157,11 @@ fun BookingScreen(
                 Text("You will not reserve a campsite through this invitation.", style = MaterialTheme.typography.bodyLarge)
             }
             existing != null -> {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).testTag("bookingConfirmation"),
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("bookingConfirmation"),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item {
+                    Column(Modifier.fillMaxWidth()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = MaterialTheme.shapes.medium,
@@ -209,16 +206,16 @@ fun BookingScreen(
             }
             options != null -> {
                 val current = options!!
-                LazyColumn(
-                    modifier = Modifier.weight(1f).testTag("bookingForm"),
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("bookingForm"),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    item {
+                    Column(Modifier.fillMaxWidth()) {
                         Text(current.waitlist.lotteryName, style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(4.dp))
                         Text("Choose a campsite", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                     }
-                    items(current.campsites, key = { it.campsiteId }) { site ->
+                    current.campsites.forEach { site -> key(site.campsiteId) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
@@ -248,11 +245,12 @@ fun BookingScreen(
                             )
                         }
                     }
+                    }
                     if (selected != null) {
                         val unavailable = current.unavailableNights[selected.campsiteId].orEmpty()
                         val first = current.waitlist.bookingStartDate?.let(BookingPolicy::day)
                         val last = current.waitlist.bookingEndDate?.let(BookingPolicy::day)
-                        item {
+                        Column(Modifier.fillMaxWidth()) {
                             Text("Stay dates are calendar dates, not times. Checkout does not occupy a night.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             if (first != null && last != null && first <= last) {
                                 Text("Available stay period: ${BookingPolicy.format(Date(first))} through ${BookingPolicy.format(Date(last))} (inclusive nights)", style = MaterialTheme.typography.bodyMedium)
@@ -269,7 +267,7 @@ fun BookingScreen(
                                 modifier = Modifier.testTag("unavailableNights"),
                             )
                         }
-                        item {
+                        Column(Modifier.fillMaxWidth()) {
                             OutlinedTextField(
                                 value = checkInText, onValueChange = { checkInText = it },
                                 label = { Text("Check-in (yyyy-MM-dd)") }, singleLine = true,
@@ -291,7 +289,7 @@ fun BookingScreen(
                                 )
                             }
                         }
-                        item {
+                        Column(Modifier.fillMaxWidth()) {
                             SectionHeader("Campsite rules")
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -326,7 +324,7 @@ fun BookingScreen(
                                 )
                             }
                         }
-                        item {
+                        Column(Modifier.fillMaxWidth()) {
                             Button(
                                 enabled = !busy && consent && nights != null,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("confirmBooking"),
@@ -354,8 +352,8 @@ fun BookingScreen(
                                 },
                             ) { Text(if (busy) "Saving..." else "Confirm reservation") }
                         }
-                    } else item { EmptyState("No campsites are available for this invitation.") }
-                    item {
+                    } else EmptyState("No campsites are available for this invitation.")
+                    Column(Modifier.fillMaxWidth()) {
                         TextButton(enabled = !busy, onClick = { refresh++ }, modifier = Modifier.heightIn(min = 48.dp).testTag("refreshBooking")) {
                             Text("Refresh availability")
                         }

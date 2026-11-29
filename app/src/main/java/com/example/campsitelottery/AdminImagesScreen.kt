@@ -232,13 +232,13 @@ fun AdminImagesScreen(navController: NavController) {
         )
     }
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
         LazyColumn(
             modifier = if (!isLoading && visibleImages.isNotEmpty()) {
                 listModifier.testTag("adminImagesList")
             } else listModifier,
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

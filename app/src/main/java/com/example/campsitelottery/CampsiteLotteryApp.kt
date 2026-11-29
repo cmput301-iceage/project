@@ -7,6 +7,7 @@
 package com.example.campsitelottery
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -86,7 +87,11 @@ fun CampsiteLotteryApp(
         color = colorScheme.background,
         contentColor = colorScheme.onBackground,
     ) {
-        NavHost(navController = navController, startDestination = "home") {
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        ) {
             composable("home") {
                 HomeScreen(
                     navController,

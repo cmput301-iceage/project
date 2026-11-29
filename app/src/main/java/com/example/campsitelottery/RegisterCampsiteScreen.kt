@@ -86,15 +86,13 @@ fun RegisterCampsiteScreen(
         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
     )
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .imePadding(),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
-                .verticalScroll(scrollState).padding(16.dp),
+                .verticalScroll(scrollState)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Changed title text to "Edit Campsite Details" as requested
