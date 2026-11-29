@@ -2,7 +2,7 @@ AI ASSISTANCE DISCLOSURE - CLAUDE
 =================================
 
 Tool:  Claude (Anthropic), model Claude Opus 5.5
-Date:  November 16-23, 2026
+Date:  November 16-28, 2026
 Scope: One chat session, working directly on the files in this project folder.
 
 The user stories below were coded with Claude's help. Claude read the existing
@@ -102,6 +102,41 @@ androidTest/.../EntrantScreenNavigationTest.kt (was CampsiteLotteryTest.kt)  ~20
   Renamed the file and class, and added documentation. The test code itself was
   written by a team member; the team member later removed two of its tests.
 
+User (6.2) - View list of past reservations
+Camp Owner (7.2) - View list of past reservations
+  Confirmed reservations were never marked COMPLETED, so finished stays never
+  showed up as past. Claude suggested working out an "effective status" from the
+  checkout date instead of changing the stored status; the team member applied
+  most of the suggested edits in Android Studio, and Claude then fixed a typo,
+  made isActive and isPast use the new helper, and added the tests.
+    Reservation.kt                         ~30%  - effectiveStatus(now), date-aware isActive and isPast
+    ReservationScreen.kt                   ~1%   - list rows show the effective status
+    OwnerViewReservationsScreen.kt         ~1%   - Past/Active filters and labels use the effective status
+    OwnerViewReservationDetailScreen.kt    ~1%   - status label; Reject is hidden for finished stays
+    app/src/test/.../ReservationTest.kt    ~60%  - tests for finished stays
+
+User (1.4) - See campsite summary (name, location, max occupation, rating)
+  The home screen's campsite cards showed name, location, max occupancy and
+  price but not the rating. The card is now its own composable,
+  CampsiteSummaryCard, which also shows the average rating and number of
+  ratings, worded the same as on the campsite details screen.
+    HomeScreen.kt                                      ~13% overall (was ~10%)
+    app/src/androidTest/.../CampsiteSummaryCardTest.kt  ~100%
+
+Camp Owner (1.2) - Provide campsite details (map location)
+  Campsites had a location field but nothing ever set it. Owners can now enter
+  an optional latitude and longitude when registering or editing a campsite
+  (both or neither, checked before saving), and the campsite details screen
+  shows the coordinates with an Open in Maps button that opens them in the
+  phone's maps app. No map picker or Maps API key is used.
+  New files:
+    app/src/main/java/com/example/campsitelottery/CampsiteMapLocation.kt      ~100%
+    app/src/test/java/com/example/campsitelottery/MapLocationPolicyTest.kt        ~100%
+    app/src/androidTest/java/com/example/campsitelottery/MapLocationTest.kt       ~100%
+  Modified files:
+    RegisterCampsiteScreen.kt  ~17% overall (was ~10%) - latitude/longitude fields, saved as the location
+    CampsiteInfoScreen.kt      ~26% overall (unchanged estimate) - shows the map location
+
 doc/ai_use.txt  ~100% of the Claude section
   This disclosure file was written by Claude at the team member's request.
 
@@ -149,3 +184,9 @@ replaces.
 "Let campsite owners save their campsite's QR code as an image so they can use it in ads." prompt. Claude, Opus 5.5, Anthropic, 22 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
 
 "Check whether our AI use in this project follows the course's AI policy, then estimate how comprehensively Claude was used in each file it created or modified and disclose that estimate at the top of each of those files and in doc/claude-ai-usage.txt." prompt. Claude, Opus 5.5, Anthropic, 23 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
+
+"Explain why past reservations never appear for entrants (User 6.2) and camp owners (Camp Owner 7.2) and how to fix it, then check the edits I made from that explanation, fix any problems, and add unit tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
+
+"Implement User (1.4) 'See campsite summary (name, location, max occupation, rating)': show each campsite's rating on the home screen's campsite cards, and add tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
+
+"Finish Camp Owner (1.2) 'Provide campsite details' by letting owners set the campsite's map location, and show it on the campsite details screen; add tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
