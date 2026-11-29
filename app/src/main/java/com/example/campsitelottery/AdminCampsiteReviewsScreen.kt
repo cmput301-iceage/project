@@ -143,15 +143,12 @@ fun AdminCampsiteReviewsScreen(
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
-        LazyColumn(
-            modifier = if (!isLoading && loadError == null && reviews.isNotEmpty()) {
-                listModifier.testTag("adminReviewsList")
-            } else listModifier,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            Column {
                 ScreenHeader(
                     title = "Reviews",
                     titleModifier = Modifier.testTag("adminReviewsHeader"),
@@ -168,62 +165,68 @@ fun AdminCampsiteReviewsScreen(
                 }
             }
             actionError?.let { error ->
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Box(Modifier.padding(16.dp)) {
-                            Text(error, Modifier.testTag("adminReviewsError"), style = typography.bodyMedium)
-                        }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Box(Modifier.padding(16.dp)) {
+                        Text(error, Modifier.testTag("adminReviewsError"), style = typography.bodyMedium)
                     }
                 }
             }
             message?.let { feedback ->
-                item {
-                    StatusChip(
-                        feedback, colors.primaryContainer, colors.onPrimaryContainer,
-                        Modifier.testTag("adminReviewsMessage"),
-                    )
-                }
+                StatusChip(
+                    feedback, colors.primaryContainer, colors.onPrimaryContainer,
+                    Modifier.testTag("adminReviewsMessage"),
+                )
             }
-            when {
-                isLoading -> item {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                loadError != null -> item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(loadError!!, style = typography.bodyMedium)
-                            OutlinedButton(
-                                onClick = { reloadKey++ },
-                                shape = MaterialTheme.shapes.medium,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("retryReviewsButton"),
-                            ) { Text("Retry") }
+
+            val listModifier = Modifier.fillMaxWidth().weight(1f)
+            LazyColumn(
+                modifier = if (!isLoading && loadError == null && reviews.isNotEmpty()) {
+                    listModifier.testTag("adminReviewsList")
+                } else listModifier,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    isLoading -> item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-                }
-                reviews.isEmpty() -> item {
-                    EmptyState("This campsite has no reviews.", Modifier.testTag("noReviewsText"))
-                }
-                else -> items(reviews, key = { it.userId }) { review ->
-                    AdminReviewRow(
-                        review = review,
-                        buttonColor = colors.onSurface,
-                        isRemoving = removingUserId == review.userId,
-                        removeEnabled = removingUserId == null,
-                        onRemove = { pendingRemoval = review },
-                    )
+                    loadError != null -> item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(loadError!!, style = typography.bodyMedium)
+                                OutlinedButton(
+                                    onClick = { reloadKey++ },
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("retryReviewsButton"),
+                                ) { Text("Retry") }
+                            }
+                        }
+                    }
+                    reviews.isEmpty() -> item {
+                        EmptyState("This campsite has no reviews.", Modifier.testTag("noReviewsText"))
+                    }
+                    else -> items(reviews, key = { it.userId }) { review ->
+                        AdminReviewRow(
+                            review = review,
+                            buttonColor = colors.onSurface,
+                            isRemoving = removingUserId == review.userId,
+                            removeEnabled = removingUserId == null,
+                            onRemove = { pendingRemoval = review },
+                        )
+                    }
                 }
             }
         }

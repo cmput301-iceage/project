@@ -170,15 +170,12 @@ fun AdminCampsiteRatingsScreen(
     // Removing needs the campsite's totals, so a failed campsite load blocks the list.
     val campsiteUnavailable = campsiteLoaded && campsite == null
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val listModifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
-        LazyColumn(
-            modifier = if (!campsiteUnavailable && !isLoading && loadError == null && ratings.isNotEmpty()) {
-                listModifier.testTag("adminRatingsList")
-            } else listModifier,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
+            Column {
                 ScreenHeader(
                     title = "Ratings",
                     titleModifier = Modifier.testTag("adminRatingsHeader"),
@@ -201,80 +198,86 @@ fun AdminCampsiteRatingsScreen(
                 }
             }
             actionError?.let { error ->
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Box(Modifier.padding(16.dp)) {
-                            Text(error, Modifier.testTag("adminRatingsError"), style = typography.bodyMedium)
-                        }
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Box(Modifier.padding(16.dp)) {
+                        Text(error, Modifier.testTag("adminRatingsError"), style = typography.bodyMedium)
                     }
                 }
             }
             message?.let { feedback ->
-                item {
-                    StatusChip(
-                        feedback, colors.primaryContainer, colors.onPrimaryContainer,
-                        Modifier.testTag("adminRatingsMessage"),
-                    )
-                }
+                StatusChip(
+                    feedback, colors.primaryContainer, colors.onPrimaryContainer,
+                    Modifier.testTag("adminRatingsMessage"),
+                )
             }
-            when {
-                campsiteUnavailable -> item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Could not load this campsite.", Modifier.testTag("adminRatingsCampsiteError"), style = typography.bodyMedium)
-                            OutlinedButton(
-                                onClick = { reloadKey++ },
-                                shape = MaterialTheme.shapes.medium,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("retryCampsiteButton"),
-                            ) { Text("Retry") }
+
+            val listModifier = Modifier.fillMaxWidth().weight(1f)
+            LazyColumn(
+                modifier = if (!campsiteUnavailable && !isLoading && loadError == null && ratings.isNotEmpty()) {
+                    listModifier.testTag("adminRatingsList")
+                } else listModifier,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    campsiteUnavailable -> item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Could not load this campsite.", Modifier.testTag("adminRatingsCampsiteError"), style = typography.bodyMedium)
+                                OutlinedButton(
+                                    onClick = { reloadKey++ },
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("retryCampsiteButton"),
+                                ) { Text("Retry") }
+                            }
                         }
                     }
-                }
-                isLoading -> item {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                loadError != null -> item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(loadError!!, style = typography.bodyMedium)
-                            OutlinedButton(
-                                onClick = { reloadKey++ },
-                                shape = MaterialTheme.shapes.medium,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("retryRatingsButton"),
-                            ) { Text("Retry") }
+                    isLoading -> item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-                }
-                ratings.isEmpty() -> item {
-                    EmptyState("This campsite has no ratings.", Modifier.testTag("noRatingsText"))
-                }
-                else -> items(ratings, key = { it.userId }) { rating ->
-                    RatingRow(
-                        rating = rating,
-                        buttonColor = colors.onSurface,
-                        isRemoving = removingUserId == rating.userId,
-                        removeEnabled = removingUserId == null && campsite != null,
-                        onRemove = { pendingRemoval = rating },
-                    )
+                    loadError != null -> item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(loadError!!, style = typography.bodyMedium)
+                                OutlinedButton(
+                                    onClick = { reloadKey++ },
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("retryRatingsButton"),
+                                ) { Text("Retry") }
+                            }
+                        }
+                    }
+                    ratings.isEmpty() -> item {
+                        EmptyState("This campsite has no ratings.", Modifier.testTag("noRatingsText"))
+                    }
+                    else -> items(ratings, key = { it.userId }) { rating ->
+                        RatingRow(
+                            rating = rating,
+                            buttonColor = colors.onSurface,
+                            isRemoving = removingUserId == rating.userId,
+                            removeEnabled = removingUserId == null && campsite != null,
+                            onRemove = { pendingRemoval = rating },
+                        )
+                    }
                 }
             }
         }

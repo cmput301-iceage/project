@@ -97,97 +97,100 @@ fun AdminCampsitesScreen(navController: NavController) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize().testTag("adminCampsitesList"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                ScreenHeader(
-                    title = "Campsites",
-                    titleModifier = Modifier.testTag("adminCampsitesHeader"),
-                    navigation = {
-                        TextButton(
-                            onClick = { navController.popBackStack() },
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
-                        ) { Text("< Back") }
-                    },
-                    actions = {
-                        TextButton(
-                            onClick = { deleteSelected() },
-                            enabled = selectedCampsiteId.isNotEmpty() && !isDeleting,
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("deleteCampsiteButton"),
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = colors.error,
-                                disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.8f),
-                            ),
-                        ) { Text(if (isDeleting) "..." else "Delete") }
-                    },
-                )
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it },
-                    singleLine = true,
-                    placeholder = { Text("Search...") },
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp).testTag("adminCampsitesSearch"),
-                    shape = MaterialTheme.shapes.small,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = colors.surface,
-                        unfocusedContainerColor = colors.surface,
-                    ),
-                )
-            }
-            errorMessage?.let { message ->
-                item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
+            ScreenHeader(
+                title = "Campsites",
+                titleModifier = Modifier.testTag("adminCampsitesHeader"),
+                navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
                         shape = MaterialTheme.shapes.medium,
-                        color = colors.errorContainer,
-                        contentColor = colors.onErrorContainer,
-                    ) {
-                        Box(Modifier.padding(16.dp)) { Text(message, Modifier.testTag("adminCampsitesError"), style = typography.bodyMedium) }
-                    }
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
+                    ) { Text("< Back") }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { deleteSelected() },
+                        enabled = selectedCampsiteId.isNotEmpty() && !isDeleting,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("deleteCampsiteButton"),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = colors.error,
+                            disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.8f),
+                        ),
+                    ) { Text(if (isDeleting) "..." else "Delete") }
+                },
+            )
+            OutlinedTextField(
+                value = searchText,
+                onValueChange = { searchText = it },
+                singleLine = true,
+                placeholder = { Text("Search...") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("adminCampsitesSearch"),
+                shape = MaterialTheme.shapes.small,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                ),
+            )
+            errorMessage?.let { message ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Box(Modifier.padding(16.dp)) { Text(message, Modifier.testTag("adminCampsitesError"), style = typography.bodyMedium) }
                 }
             }
-            items(filtered, key = { it.campsiteId }) { campsite ->
-                val selected = selectedCampsiteId == campsite.campsiteId
-                Card(
-                    onClick = { selectedCampsiteId = if (selected) "" else campsite.campsiteId },
-                    modifier = Modifier.fillMaxWidth()
-                        .testTag("adminCampsite_${campsite.campsiteId}")
-                        .semantics { this.selected = selected },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
-                        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                    ),
-                    elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(campsite.name.ifBlank { "(unnamed)" }, style = typography.titleMedium)
-                        Text(campsite.address.ifBlank { "No address" }, style = typography.bodyMedium)
-                        Text("Occupancy ${campsite.maxOccupancy} · $${campsite.pricePerNight}/night", style = typography.bodyMedium)
-                        Text(RatingPolicy.summary(RatingPolicy.totalsOf(campsite)), style = typography.bodySmall)
-                        // Open the campsite's ratings or reviews so an admin can remove ones that violate the app policy.
-                        // The actions wrap when both labels cannot fit on the same row.
-                        FlowRow(
-                            Modifier.padding(top = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            OutlinedButton(
-                                onClick = { navController.navigate("adminCampsiteRatings/${campsite.campsiteId}") },
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteRatings_${campsite.campsiteId}"),
-                            ) { Text("Ratings") }
-                            OutlinedButton(
-                                onClick = { navController.navigate("adminCampsiteReviews/${campsite.campsiteId}") },
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteReviews_${campsite.campsiteId}"),
-                            ) { Text("Reviews") }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f).testTag("adminCampsitesList"),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(filtered, key = { it.campsiteId }) { campsite ->
+                    val selected = selectedCampsiteId == campsite.campsiteId
+                    Card(
+                        onClick = { selectedCampsiteId = if (selected) "" else campsite.campsiteId },
+                        modifier = Modifier.fillMaxWidth()
+                            .testTag("adminCampsite_${campsite.campsiteId}")
+                            .semantics { this.selected = selected },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                            contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                        ),
+                        elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(campsite.name.ifBlank { "(unnamed)" }, style = typography.titleMedium)
+                            Text(campsite.address.ifBlank { "No address" }, style = typography.bodyMedium)
+                            Text("Occupancy ${campsite.maxOccupancy} · $${campsite.pricePerNight}/night", style = typography.bodyMedium)
+                            Text(RatingPolicy.summary(RatingPolicy.totalsOf(campsite)), style = typography.bodySmall)
+                            // Open the campsite's ratings or reviews so an admin can remove ones that violate the app policy.
+                            // The actions wrap when both labels cannot fit on the same row.
+                            FlowRow(
+                                Modifier.padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { navController.navigate("adminCampsiteRatings/${campsite.campsiteId}") },
+                                    shape = MaterialTheme.shapes.medium,
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteRatings_${campsite.campsiteId}"),
+                                ) { Text("Ratings") }
+                                OutlinedButton(
+                                    onClick = { navController.navigate("adminCampsiteReviews/${campsite.campsiteId}") },
+                                    shape = MaterialTheme.shapes.medium,
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("adminCampsiteReviews_${campsite.campsiteId}"),
+                                ) { Text("Reviews") }
+                            }
                         }
                     }
                 }

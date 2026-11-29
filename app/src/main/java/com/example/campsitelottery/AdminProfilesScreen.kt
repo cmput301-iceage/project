@@ -84,90 +84,95 @@ fun AdminProfilesScreen(
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        //Column to display all the users
-        // LazyColumn for scrolling profiles view
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        // Column to display all the users
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                // Header for the back and profile deletion controls
-                ScreenHeader(
-                    title = "Profiles",
-                    navigation = {
-                        TextButton(
-                            onClick = { navController.popBackStack() },
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
-                        ) { Text("< Back") }
-                    },
-                    actions = {
-                        TextButton(
-                            onClick = {
-                                if (selectedProfile.isNotEmpty() && userState is UserState.Ready) {
-                                    userRepository.deleteUser(
-                                        selectedProfile,
-                                        onSuccess = {
-                                            selectedProfile = ""
-                                        },
-                                        onFailure = {
-                                            selectedProfile = ""
+            // Header for the back and profile deletion controls
+            ScreenHeader(
+                title = "Profiles",
+                navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
+                    ) { Text("< Back") }
+                },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            if (selectedProfile.isNotEmpty() && userState is UserState.Ready) {
+                                userRepository.deleteUser(
+                                    selectedProfile,
+                                    onSuccess = {
+                                        selectedProfile = ""
+                                    },
+                                    onFailure = {
+                                        selectedProfile = ""
 
-                                        },
-                                    )
-                                }
-                            },
-                            shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("deleteButton"),
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = colors.error,
-                            ),
-                        ) { Text("Delete") }
-                    },
-                )
-                // Search and filter the profiles by text
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it },
-                    singleLine = true,
-                    placeholder = { Text("Search...") },
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
-                    shape = MaterialTheme.shapes.small,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = colors.surface,
-                        unfocusedContainerColor = colors.surface,
-                    ),
-                )
-            }
-            items(filteredProfiles) { profile ->
-                val profileName = profile["name"] as? String ?: "Unknown User"
-                val profileEmail = profile["email"] as? String ?: "No Email"
-                val profilePhoneNumber = profile["phoneNumber"] as? String ?: "No Number"
-                val userId = profile["userId"] as? String ?: "" // should never fail
-                val selected = selectedProfile == userId
+                                    },
+                                )
+                            }
+                        },
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("deleteButton"),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = colors.error,
+                        ),
+                    ) { Text("Delete") }
+                },
+            )
+            // Search and filter the profiles by text
+            OutlinedTextField(
+                value = searchText,
+                onValueChange = { searchText = it },
+                singleLine = true,
+                placeholder = { Text("Search...") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = MaterialTheme.shapes.small,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                ),
+            )
 
-                Card(
-                    onClick = {
-                        if (selectedProfile == userId) {
-                            selectedProfile = ""
-                        } else {
-                            selectedProfile = userId
+            // LazyColumn for scrolling profiles view
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(filteredProfiles) { profile ->
+                    val profileName = profile["name"] as? String ?: "Unknown User"
+                    val profileEmail = profile["email"] as? String ?: "No Email"
+                    val profilePhoneNumber = profile["phoneNumber"] as? String ?: "No Number"
+                    val userId = profile["userId"] as? String ?: "" // should never fail
+                    val selected = selectedProfile == userId
+
+                    Card(
+                        onClick = {
+                            if (selectedProfile == userId) {
+                                selectedProfile = ""
+                            } else {
+                                selectedProfile = userId
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().semantics { this.selected = selected },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+                            contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                        ),
+                        elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(profileName, style = typography.titleMedium)
+                            Text(profileEmail, style = typography.bodyMedium)
+                            Text("Tel:$profilePhoneNumber", style = typography.bodyMedium)
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth().semantics { this.selected = selected },
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
-                        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
-                    ),
-                    elevation = CardDefaults.cardElevation(hoveredElevation = 0.dp, draggedElevation = 0.dp),
-                    border = BorderStroke(1.dp, colors.outlineVariant),
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(profileName, style = typography.titleMedium)
-                        Text(profileEmail, style = typography.bodyMedium)
-                        Text("Tel:$profilePhoneNumber", style = typography.bodyMedium)
                     }
                 }
             }
