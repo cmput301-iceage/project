@@ -162,7 +162,10 @@ object LotteryDrawManager {
                         id = (waitlist.waitlistId.hashCode() xor userId.hashCode()),
                         title = title,
                         message = message,
-                        userState = UserState.Ready(user ?: User(userId = userId))
+                        userState = UserState.Ready(user ?: User(userId = userId)),
+                        type = type,
+                        waitlistId = waitlist.waitlistId,
+                        recipientUserId = userId
                     )
                 }
                 .addOnFailureListener { e ->
