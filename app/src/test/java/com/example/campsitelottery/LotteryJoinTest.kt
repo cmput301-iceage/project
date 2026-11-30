@@ -263,7 +263,7 @@ class LotteryJoinTest {
 
     @Test
     fun canLeaveAfterRegistrationClosesIfNotDrawn() {
-        assertTrue(LotteryJoinPolicy.canLeave(lottery(closesInDays = -1, joined = listOf("me")), "me"))
+        assertTrue(LotteryJoinPolicy.canLeave(lottery(opensInDays = -5, closesInDays = -1, joined = listOf("me")), "me"))
     }
 
     @Test

@@ -7,9 +7,11 @@
  */
 package com.example.campsitelottery
 
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Source
 
 /**
  * [UserRepository] backed by the Firestore `users` collection, with one document per
@@ -79,19 +81,19 @@ class FirestoreUserRepository(
         onFailure: (Exception) -> Unit,
     ) {
         // A transaction can read documents but can't run a query, so find the
-        // lotteries the user joined first.
+        // lotteries the user joined first. Server only, so a stale cache can't miss one.
         db.collection(WAITLISTS_COLLECTION)
             .whereArrayContains("joinedEntrantIds", userId)
-            .get()
+            .get(Source.SERVER)
             .addOnSuccessListener { snapshot ->
-                val lotteryRefs = snapshot.documents.map { it.reference }
+                // A draw can't be undone, so lotteries already drawn are skipped here.
+                val lotteryRefs = snapshot.documents
+                    .filter { doc -> canLeave(doc, userId) }
+                    .map { it.reference }
                 db.runTransaction { tx ->
-                    // Re-read each lottery so one drawn since the query keeps its entrants,
-                    // and only take the user off lotteries they can still leave.
-                    val toLeave = lotteryRefs.filter { ref ->
-                        val lottery = runCatching { tx.get(ref).bookingWaitlist() }.getOrNull()
-                        lottery != null && LotteryJoinPolicy.canLeave(lottery, userId)
-                    }
+                    // Re-read each lottery so one drawn since the query keeps its entrants.
+                    // A failed read throws and aborts the delete rather than skipping it.
+                    val toLeave = lotteryRefs.filter { ref -> canLeave(tx.get(ref), userId) }
                     toLeave.forEach { tx.update(it, "joinedEntrantIds", FieldValue.arrayRemove(userId)) }
                     tx.delete(users.document(userId))
                 }
@@ -146,6 +148,12 @@ class FirestoreUserRepository(
                 onSuccess(userList)
             }
         }
+    }
+
+    /** Whether [userId] can still be taken off the lottery in [doc]; unreadable or missing lotteries are skipped. */
+    private fun canLeave(doc: DocumentSnapshot, userId: String): Boolean {
+        val lottery = runCatching { doc.bookingWaitlist() }.getOrNull() ?: return false
+        return LotteryJoinPolicy.canLeave(lottery, userId)
     }
 
     companion object {
