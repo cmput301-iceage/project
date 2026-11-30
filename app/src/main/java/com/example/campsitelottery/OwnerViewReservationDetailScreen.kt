@@ -2,23 +2,11 @@
 package com.example.campsitelottery
 
 import android.util.Log
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +16,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.StatusChip
+import com.example.campsitelottery.ui.theme.SectionHeader
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -45,8 +35,8 @@ fun OwnerViewReservationDetailScreen(
     deviceId: String,
 ) {
     // colors for styling
-    val backgroundColor = Color(0xFFFEFAE0)
-    val buttonColor = Color(0xFF283618)
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
 
     // vars for loading vals and coroutine scope var
     var isLoading by remember { mutableStateOf(true) }
@@ -110,177 +100,121 @@ fun OwnerViewReservationDetailScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .statusBarsPadding()
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp)
+    val back: @Composable () -> Unit = {
+        TextButton(
+            onClick = { navController.popBackStack() },
+            modifier = Modifier.heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) { Text("< Back") }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor,
-                    contentColor = Color.White
-                )
-            ) {
-                Text("< Back")
-            }
-
-        }
-
-        when {
-            isLoading -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-
-            reservation == null -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Reservation not found")
-                }
-            }
-
-            else -> {
-
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("Reservation", style = MaterialTheme.typography.headlineMedium)
-
-                    var resStatus = "Loading..."
-
-                    resStatus = when (reservation!!.effectiveStatus()) {
-                        ReservationStatus.COMPLETED -> "Past"
-                        ReservationStatus.PENDING -> "Pending"
-                        ReservationStatus.CONFIRMED -> "Active"
-                        ReservationStatus.REJECTED_BY_OWNER -> "Owner Cancelled"
-                        ReservationStatus.CANCELLED_BY_ENTRANT -> "Entrant Cancelled"
+            val currentReservation = reservation
+            if (isLoading || currentReservation == null) {
+                back()
+                if (isLoading) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
+                } else {
+                    EmptyState("Reservation not found")
+                }
+                return@Column
+            }
 
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier
-                                .background(buttonColor)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InfoRow("Status", resStatus)
-                            InfoRow("Total price", "$${"%.2f".format(reservation!!.totalPrice)}")
-                            InfoRow(
-                                "Rules accepted",
-                                if (reservation!!.rulesAccepted) "Yes" else "No"
+            ScreenHeader(title = "Reservation", navigation = back)
+            val resStatus = when (currentReservation.effectiveStatus()) {
+                ReservationStatus.COMPLETED -> "Past"
+                ReservationStatus.PENDING -> "Pending"
+                ReservationStatus.CONFIRMED -> "Active"
+                ReservationStatus.REJECTED_BY_OWNER -> "Owner Cancelled"
+                ReservationStatus.CANCELLED_BY_ENTRANT -> "Entrant Cancelled"
+            }
+            val (statusContainer, statusContent) = when (currentReservation.effectiveStatus()) {
+                ReservationStatus.CONFIRMED -> colors.primaryContainer to colors.onPrimaryContainer
+                ReservationStatus.PENDING -> colors.tertiaryContainer to colors.onTertiaryContainer
+                else -> colors.surfaceVariant to colors.onSurfaceVariant
+            }
+            val panelColors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow)
+            val panelBorder = BorderStroke(1.dp, colors.outlineVariant)
+            val panelShape = MaterialTheme.shapes.medium
+            Card(Modifier.fillMaxWidth(), shape = panelShape, colors = panelColors, border = panelBorder) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Status", style = typography.labelLarge, color = colors.onSurfaceVariant)
+                    Box(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
+                        StatusChip(resStatus, statusContainer, statusContent)
+                    }
+                    InfoRow("Total price", "$${"%.2f".format(currentReservation.totalPrice)}")
+                    InfoRow("Rules accepted", if (currentReservation.rulesAccepted) "Yes" else "No")
+                }
+            }
+            Card(Modifier.fillMaxWidth(), shape = panelShape, colors = panelColors, border = panelBorder) {
+                Column(Modifier.padding(16.dp)) {
+                    InfoRow("Campsite", campsiteName.ifBlank { currentReservation.campsiteId })
+                    InfoRow("Campsite ID", currentReservation.campsiteId)
+                    InfoRow("Entrant", entrantName.ifBlank { currentReservation.entrantId })
+                    InfoRow("Entrant ID", currentReservation.entrantId)
+                    InfoRow("Owner ID", currentReservation.ownerId)
+                }
+            }
+            Card(Modifier.fillMaxWidth(), shape = panelShape, colors = panelColors, border = panelBorder) {
+                Column(Modifier.padding(16.dp)) {
+                    InfoRow("Check-in", dateLongUIFormat(currentReservation.checkInDate))
+                    InfoRow("Check-out", dateLongUIFormat(currentReservation.checkOutDate))
+                    SectionHeader("Reserved dates", Modifier.padding(top = 8.dp, bottom = 8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        currentReservation.reservedDates.forEach { date ->
+                            Text("- ${dateLongUIFormat(date)}", style = typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            Card(Modifier.fillMaxWidth(), shape = panelShape, colors = panelColors, border = panelBorder) {
+                Column(Modifier.padding(16.dp)) {
+                    InfoRow("Created", dateLongUIFormat(currentReservation.createdAt))
+                    InfoRow("Updated", dateLongUIFormat(currentReservation.updatedAt))
+                }
+            }
+            if (currentReservation.entrantId.isNotBlank() && currentReservation.entrantId != deviceId) {
+                OutlinedButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    onClick = { showMessageEntrantDialog = true },
+                ) { Text("Message Entrant") }
+            }
+            messageSentNotice?.let {
+                StatusChip(it, colors.primaryContainer, colors.onPrimaryContainer)
+            }
+            val current = currentReservation.effectiveStatus()
+            if (current == ReservationStatus.CONFIRMED || current == ReservationStatus.PENDING) {
+                TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                    onClick = {
+                        FirebaseFirestore.getInstance()
+                            .collection("reservations")
+                            .document(reservationId!!)
+                            .update(
+                                mapOf(
+                                    "status" to ReservationStatus.REJECTED_BY_OWNER,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
                             )
-                        }
-                    }
-
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier
-                                .background(buttonColor)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InfoRow("Campsite", campsiteName.ifBlank { reservation!!.campsiteId })
-                            InfoRow("Campsite ID", reservation!!.campsiteId)
-                            InfoRow("Entrant", entrantName.ifBlank { reservation!!.entrantId })
-                            InfoRow("Entrant ID", reservation!!.entrantId)
-                            InfoRow("Owner ID", reservation!!.ownerId)
-                        }
-                    }
-
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier
-                                .background(buttonColor)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InfoRow("Check-in", dateLongUIFormat(reservation!!.checkInDate))
-                            InfoRow("Check-out", dateLongUIFormat(reservation!!.checkOutDate))
-
-                            Text("Reserved dates", style = MaterialTheme.typography.labelLarge, color = backgroundColor)
-                            reservation!!.reservedDates.forEach { date ->
-                                Text("- ${dateLongUIFormat(date)}", color = backgroundColor)
-                            }
-                        }
-                    }
-
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier
-                                .background(buttonColor)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InfoRow("Created", dateLongUIFormat(reservation!!.createdAt))
-                            InfoRow("Updated", dateLongUIFormat(reservation!!.updatedAt))
-                        }
-                    }
-
-                    messageSentNotice?.let {
-                        Text(it, color = buttonColor)
-                    }
-
-                    if (reservation!!.entrantId.isNotBlank() &&
-                        reservation!!.entrantId != deviceId
-                    ) {
-                        Button(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RectangleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White),
-                            onClick = { showMessageEntrantDialog = true },
-                        ) {
-                            Text("Message Entrant")
-                        }
-                    }
-
-                    Row() {
-                        val current = reservation!!.effectiveStatus()
-                        if (current == ReservationStatus.CONFIRMED || current == ReservationStatus.PENDING) {
-                            Button(
-                                modifier = Modifier
-                                    .fillMaxSize(),
-                                shape = RectangleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = buttonColor,
-                                    contentColor = Color.White
-                                ),
-                                onClick = {
-                                    FirebaseFirestore.getInstance()
-                                        .collection("reservations")
-                                        .document(reservationId!!)
-                                        .update(
-                                            mapOf(
-                                                "status" to ReservationStatus.REJECTED_BY_OWNER,
-                                                "updatedAt" to FieldValue.serverTimestamp()
-                                            )
-                                        )
-                                        .addOnSuccessListener {
-                                            reservation?.let { res ->
-                                                NotificationHelper.sendReservationRejectedByOwnerNotification(res)
-                                            }
-                                            navController.popBackStack()
-                                        }
-
+                            .addOnSuccessListener {
+                                reservation?.let { res ->
+                                    NotificationHelper.sendReservationRejectedByOwnerNotification(res)
                                 }
-                            ) {
-                                Text("Reject Reservation")
+                                navController.popBackStack()
                             }
-                        }
-                    }
-                }
+                    },
+                ) { Text("Reject Reservation") }
             }
-
         }
     }
 
@@ -297,4 +231,3 @@ fun OwnerViewReservationDetailScreen(
         )
     }
 }
-

@@ -7,19 +7,24 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,14 +36,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.StatusChip
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -127,31 +133,27 @@ fun LotteryScreen(
         else -> "Waiting"
     }
 
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Absolute.Left,
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton"),
-            ) {
-                Text("Back")
-            }
-        }
-
+        ScreenHeader(
+            title = "My lotteries",
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+                ) {
+                    Text("Back")
+                }
+            },
+        )
         Spacer(modifier = Modifier.height(16.dp))
-        Text("My lotteries", fontSize = 24.sp)
-        Spacer(modifier = Modifier.height(8.dp))
 
         errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error)
             Spacer(modifier = Modifier.height(8.dp))
         }
 
@@ -166,10 +168,9 @@ fun LotteryScreen(
                 }
             }
             waitlists.isEmpty() -> {
-                Text(
+                EmptyState(
                     "You have not joined any lotteries yet.",
-                    fontSize = 16.sp,
-                    modifier = Modifier.testTag("emptyLotteries"),
+                    textModifier = Modifier.testTag("emptyLotteries"),
                 )
             }
             else -> {
@@ -178,6 +179,7 @@ fun LotteryScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .testTag("lotteryList"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(waitlists, key = { it.waitlistId }) { waitlist ->
                         val title = waitlist.campsiteIds.joinToString { id ->
@@ -187,36 +189,70 @@ fun LotteryScreen(
                             userId !in waitlist.declinedEntrantIds
                         val booked = userId in waitlist.bookedEntrantIds
 
-                        Text(title, fontSize = 22.sp)
-                        Text("STATUS: ${statusLabel(waitlist)}", fontSize = 14.sp)
+                        // Chip colours follow the same state as statusLabel, never its text
+                        val (chipContainer, chipContent) = when {
+                            booked -> colors.primaryContainer to colors.onPrimaryContainer
+                            userId in waitlist.declinedEntrantIds -> colors.surfaceVariant to colors.onSurfaceVariant
+                            userId in waitlist.selectedWinnerIds -> colors.tertiaryContainer to colors.onTertiaryContainer
+                            waitlist.isDrawn -> colors.surfaceVariant to colors.onSurfaceVariant
+                            else -> colors.secondaryContainer to colors.onSecondaryContainer
+                        }
 
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { leaveWaitlist(waitlist) },
-                                enabled = leavingId == null &&
-                                    entrantId in waitlist.joinedEntrantIds &&
-                                    !waitlist.isDrawn,
-                                shape = RectangleShape,
-                                modifier = Modifier.testTag("leaveWaitlist_${waitlist.waitlistId}"),
-                            ) {
-                                Text(
-                                    if (leavingId == waitlist.waitlistId) "Leaving..." else "Leave",
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, colors.outlineVariant),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                StatusChip(
+                                    text = "STATUS: ${statusLabel(waitlist)}",
+                                    containerColor = chipContainer,
+                                    contentColor = chipContent,
                                 )
-                            }
+                                Spacer(modifier = Modifier.height(12.dp))
 
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            if (won || booked) {
-                                Button(
-                                    onClick = { navController.navigate(bookingRoute(waitlist.waitlistId)) },
-                                    shape = RectangleShape,
-                                    modifier = Modifier.testTag("toBookingButton_${waitlist.waitlistId}"),
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(if (booked) "View reservation" else "Reserve")
+                                    OutlinedButton(
+                                        onClick = { leaveWaitlist(waitlist) },
+                                        enabled = leavingId == null &&
+                                            entrantId in waitlist.joinedEntrantIds &&
+                                            !waitlist.isDrawn,
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            disabledContainerColor = colors.surfaceContainerHighest,
+                                            disabledContentColor = colors.onSurfaceVariant,
+                                        ),
+                                        modifier = Modifier.heightIn(min = 48.dp).testTag("leaveWaitlist_${waitlist.waitlistId}"),
+                                    ) {
+                                        Text(
+                                            if (leavingId == waitlist.waitlistId) "Leaving..." else "Leave",
+                                        )
+                                    }
+
+                                    if (won || booked) {
+                                        val onReserve = { navController.navigate(bookingRoute(waitlist.waitlistId)) }
+                                        val reserveModifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .testTag("toBookingButton_${waitlist.waitlistId}")
+                                        if (booked) {
+                                            OutlinedButton(onClick = { onReserve() }, modifier = reserveModifier) {
+                                                Text("View reservation")
+                                            }
+                                        } else {
+                                            Button(onClick = { onReserve() }, modifier = reserveModifier) {
+                                                Text("Reserve")
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
             }

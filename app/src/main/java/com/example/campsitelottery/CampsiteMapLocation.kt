@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,12 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.GeoPoint
 import java.net.URLEncoder
 import java.util.Locale
@@ -116,36 +118,53 @@ fun MapLocationFields(
     error: String?,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("Map location (optional)", fontSize = 16.sp)
         Text(
-            "Copy the coordinates from a maps app, e.g. latitude 52.8737, longitude -118.0814.",
-            fontSize = 12.sp,
+            "Map location (optional)",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            "Copy the coordinates from a maps app, e.g. latitude 52.8737, longitude -118.0814.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = latitude,
             onValueChange = onLatitudeChange,
             label = { Text("Latitude") },
             singleLine = true,
             isError = error != null,
+            shape = MaterialTheme.shapes.small,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().testTag("latitudeField"),
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
             value = longitude,
             onValueChange = onLongitudeChange,
             label = { Text("Longitude") },
             singleLine = true,
             isError = error != null,
+            shape = MaterialTheme.shapes.small,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().testTag("longitudeField"),
         )
         error?.let {
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 it,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("mapLocationError"),
             )
         }
@@ -162,13 +181,20 @@ fun MapLocationFields(
 fun CampsiteMapLocation(location: GeoPoint, campsiteName: String) {
     val context = LocalContext.current
     var noMapsApp by remember { mutableStateOf(false) }
-    Column {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
             text = "Map location: ${MapLocationPolicy.describe(location)}",
-            fontSize = 16.sp,
+            style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.testTag("mapLocationText"),
         )
-        Button(
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(MapLocationPolicy.mapUri(location, campsiteName)))
                 noMapsApp = try {
@@ -178,18 +204,19 @@ fun CampsiteMapLocation(location: GeoPoint, campsiteName: String) {
                     true
                 }
             },
-            shape = RectangleShape,
-            modifier = Modifier.testTag("openInMapsButton"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("openInMapsButton"),
         ) {
             Text("Open in Maps")
         }
         if (noMapsApp) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 "No maps app is installed to show this location.",
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("noMapsAppText"),
             )
         }
+    }
     }
 }

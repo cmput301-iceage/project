@@ -18,10 +18,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
+import com.example.campsitelottery.ui.theme.StatusChip
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.tasks.await
@@ -125,119 +127,145 @@ fun CreateLotteryScreen(
             .distinctBy { it.waitlistId }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .imePadding()
-            .padding(16.dp)
-    ) {
-        Button(onClick = { navController.popBackStack() }, shape = RectangleShape) {
-            Text("Back")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = if (isEditing) "Edit Campsite Lottery" else "Create Campsite Lottery", fontSize = 24.sp)
-        Spacer(modifier = Modifier.height(16.dp))
-
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val fieldModifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+    val fieldShape = MaterialTheme.shapes.small
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
+        disabledContainerColor = colors.surface,
+    )
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            ScreenHeader(
+                title = if (isEditing) "Edit Campsite Lottery" else "Create Campsite Lottery",
+                navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("Back") }
+                },
+            )
             if (!isEditing) {
-                Text(text = "Select Campsite(s) for Lottery:", fontSize = 16.sp)
+                SectionHeader("Select Campsite(s) for Lottery:")
                 Text(
                     text = "You can include other owners' campsites if their booking dates do not overlap another lottery.",
-                    fontSize = 13.sp,
+                    style = typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
 
                 if (allCampsites.isEmpty()) {
-                    Text(text = "No campsites are registered yet.")
+                    EmptyState("No campsites are registered yet.")
                 } else {
                     val mine = allCampsites.filter { it.ownerId == deviceId }
                     val others = allCampsites.filter { it.ownerId != deviceId }
 
                     if (mine.isNotEmpty()) {
-                        Text("Your campsites", fontSize = 14.sp)
-                        mine.forEach { campsite ->
-                            CampsiteLotteryCheckboxRow(
-                                campsite = campsite,
-                                isMine = true,
-                                selected = selectedCampsiteIds.contains(campsite.campsiteId),
-                                conflict = conflictFor(campsite.campsiteId),
-                                availabilityLabel = LotteryListingPolicy.availabilityLabel(
-                                    campsite.campsiteId, existingWaitlists, waitlistId,
-                                ),
-                                periodReady = bookStart != null && bookEnd != null,
-                                onToggle = { checked ->
-                                    if (checked) {
-                                        val conflict = conflictFor(campsite.campsiteId)
-                                        if (conflict != null) {
-                                            formError = LotteryListingPolicy.conflictExplanation(conflict)
-                                        } else {
-                                            selectedCampsiteIds = selectedCampsiteIds + campsite.campsiteId
-                                            formError = null
-                                        }
-                                    } else {
-                                        selectedCampsiteIds = selectedCampsiteIds - campsite.campsiteId
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionHeader("Your campsites")
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                color = colors.surfaceContainerLow,
+                            ) {
+                                Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    mine.forEach { campsite ->
+                                        CampsiteLotteryCheckboxRow(
+                                            campsite = campsite,
+                                            isMine = true,
+                                            selected = selectedCampsiteIds.contains(campsite.campsiteId),
+                                            conflict = conflictFor(campsite.campsiteId),
+                                            availabilityLabel = LotteryListingPolicy.availabilityLabel(
+                                                campsite.campsiteId, existingWaitlists, waitlistId,
+                                            ),
+                                            periodReady = bookStart != null && bookEnd != null,
+                                            onToggle = { checked ->
+                                                if (checked) {
+                                                    val conflict = conflictFor(campsite.campsiteId)
+                                                    if (conflict != null) {
+                                                        formError = LotteryListingPolicy.conflictExplanation(conflict)
+                                                    } else {
+                                                        selectedCampsiteIds = selectedCampsiteIds + campsite.campsiteId
+                                                        formError = null
+                                                    }
+                                                } else {
+                                                    selectedCampsiteIds = selectedCampsiteIds - campsite.campsiteId
+                                                }
+                                            },
+                                        )
                                     }
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                     if (others.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Other owners' campsites", fontSize = 14.sp)
-                        others.forEach { campsite ->
-                            CampsiteLotteryCheckboxRow(
-                                campsite = campsite,
-                                isMine = false,
-                                selected = selectedCampsiteIds.contains(campsite.campsiteId),
-                                conflict = conflictFor(campsite.campsiteId),
-                                availabilityLabel = LotteryListingPolicy.availabilityLabel(
-                                    campsite.campsiteId, existingWaitlists, waitlistId,
-                                ),
-                                periodReady = bookStart != null && bookEnd != null,
-                                onToggle = { checked ->
-                                    if (checked) {
-                                        val conflict = conflictFor(campsite.campsiteId)
-                                        if (conflict != null) {
-                                            formError = LotteryListingPolicy.conflictExplanation(conflict)
-                                        } else {
-                                            selectedCampsiteIds = selectedCampsiteIds + campsite.campsiteId
-                                            formError = null
-                                        }
-                                    } else {
-                                        selectedCampsiteIds = selectedCampsiteIds - campsite.campsiteId
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SectionHeader("Other owners' campsites")
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                color = colors.surfaceContainerLow,
+                            ) {
+                                Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                    others.forEach { campsite ->
+                                        CampsiteLotteryCheckboxRow(
+                                            campsite = campsite,
+                                            isMine = false,
+                                            selected = selectedCampsiteIds.contains(campsite.campsiteId),
+                                            conflict = conflictFor(campsite.campsiteId),
+                                            availabilityLabel = LotteryListingPolicy.availabilityLabel(
+                                                campsite.campsiteId, existingWaitlists, waitlistId,
+                                            ),
+                                            periodReady = bookStart != null && bookEnd != null,
+                                            onToggle = { checked ->
+                                                if (checked) {
+                                                    val conflict = conflictFor(campsite.campsiteId)
+                                                    if (conflict != null) {
+                                                        formError = LotteryListingPolicy.conflictExplanation(conflict)
+                                                    } else {
+                                                        selectedCampsiteIds = selectedCampsiteIds + campsite.campsiteId
+                                                        formError = null
+                                                    }
+                                                } else {
+                                                    selectedCampsiteIds = selectedCampsiteIds - campsite.campsiteId
+                                                }
+                                            },
+                                        )
                                     }
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }
             } else if (selectedCampsiteIds.isNotEmpty()) {
                 Text(
                     text = "Campsites in this lottery: ${selectedCampsiteIds.size} (dates must not overlap other listings).",
-                    fontSize = 13.sp,
+                    style = typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
                 )
                 editConflicts.forEach { conflict ->
-                    Text(
+                    StatusChip(
                         text = LotteryListingPolicy.conflictExplanation(conflict),
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp,
+                        containerColor = colors.errorContainer,
+                        contentColor = colors.onErrorContainer,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = lotteryName,
                 onValueChange = { lotteryName = it },
                 label = { Text("Lottery Name / Title (e.g., Summer Group Draw)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -245,7 +273,9 @@ fun CreateLotteryScreen(
                 value = regStartStr,
                 onValueChange = { regStartStr = it },
                 label = { Text("Registration Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -253,7 +283,9 @@ fun CreateLotteryScreen(
                 value = regEndStr,
                 onValueChange = { regEndStr = it },
                 label = { Text("Registration End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -261,7 +293,9 @@ fun CreateLotteryScreen(
                 value = bookStartStr,
                 onValueChange = { bookStartStr = it },
                 label = { Text("Booking Start Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -269,7 +303,9 @@ fun CreateLotteryScreen(
                 value = bookEndStr,
                 onValueChange = { bookEndStr = it },
                 label = { Text("Booking End Date (yyyy-MM-dd)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -277,7 +313,9 @@ fun CreateLotteryScreen(
                 value = numberOfWinners,
                 onValueChange = { numberOfWinners = it },
                 label = { Text("Number of Winners to Draw") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(top = 12.dp).then(fieldModifier),
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
@@ -285,80 +323,92 @@ fun CreateLotteryScreen(
                 value = maxCapacity,
                 onValueChange = { maxCapacity = it },
                 label = { Text("Max Waitlist Capacity (Optional)") },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = fieldModifier,
+                shape = fieldShape,
+                colors = fieldColors,
                 enabled = hostAuthorized && !saving,
             )
 
-            formError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+            formError?.let { error ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
+                ) {
+                    Text(error, Modifier.padding(16.dp), style = typography.bodyMedium)
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    formError = null
+                    try {
+                        check(hostAuthorized) { "Only the lottery host can edit this lottery." }
+                        val regStart = dateISOFormat().parse(regStartStr)
+                            ?: error("Invalid registration start date.")
+                        val regEnd = dateISOFormat().parse(regEndStr)
+                            ?: error("Invalid registration end date.")
+                        val parsedBookStart = dateISOFormat().parse(bookStartStr)
+                            ?: error("Invalid booking start date.")
+                        val parsedBookEnd = dateISOFormat().parse(bookEndStr)
+                            ?: error("Invalid booking end date.")
+                        val winnersCount = numberOfWinners.toIntOrNull() ?: 1
+                        val capacity = maxCapacity.toIntOrNull()
 
-        Button(
-            onClick = {
-                formError = null
-                try {
-                    check(hostAuthorized) { "Only the lottery host can edit this lottery." }
-                    val regStart = dateISOFormat().parse(regStartStr)
-                        ?: error("Invalid registration start date.")
-                    val regEnd = dateISOFormat().parse(regEndStr)
-                        ?: error("Invalid registration end date.")
-                    val parsedBookStart = dateISOFormat().parse(bookStartStr)
-                        ?: error("Invalid booking start date.")
-                    val parsedBookEnd = dateISOFormat().parse(bookEndStr)
-                        ?: error("Invalid booking end date.")
-                    val winnersCount = numberOfWinners.toIntOrNull() ?: 1
-                    val capacity = maxCapacity.toIntOrNull()
+                        // UI hint check (still keep membership). Atomic save re-checks with claims.
+                        LotteryListingPolicy.requireCanPublish(
+                            selectedCampsiteIds = selectedCampsiteIds,
+                            proposedStart = parsedBookStart,
+                            proposedEnd = parsedBookEnd,
+                            existing = existingWaitlists,
+                            excludeWaitlistId = waitlistId,
+                        )
 
-                    // UI hint check (still keep membership). Atomic save re-checks with claims.
-                    LotteryListingPolicy.requireCanPublish(
-                        selectedCampsiteIds = selectedCampsiteIds,
-                        proposedStart = parsedBookStart,
-                        proposedEnd = parsedBookEnd,
-                        existing = existingWaitlists,
-                        excludeWaitlistId = waitlistId,
-                    )
-
-                    saving = true
-                    listingRepository.save(
-                        waitlistId = waitlistId,
-                        ownerId = deviceId,
-                        campsiteIds = selectedCampsiteIds.toList(),
-                        lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
-                        registrationStartDate = regStart,
-                        registrationEndDate = regEnd,
-                        bookingStartDate = parsedBookStart,
-                        bookingEndDate = parsedBookEnd,
-                        numberOfWinnersToDraw = winnersCount,
-                        maxWaitlistCapacity = capacity,
-                        onSuccess = {
-                            saving = false
-                            navController.popBackStack()
-                        },
-                        onFailure = { e ->
-                            saving = false
-                            Log.e("CreateLottery", "Failed to save lottery", e)
-                            formError = unwrapMessage(e)
-                        },
-                    )
-                } catch (e: Exception) {
-                    Log.e("CreateLottery", "Failed to parse or validate input", e)
-                    formError = e.message ?: "Check your dates and campsite selection."
-                }
-            },
-            shape = RectangleShape,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = hostAuthorized && !saving && selectedCampsiteIds.isNotEmpty()
-        ) {
-            Text(
-                when {
-                    saving -> "Saving..."
-                    waitlistId != null -> "Save Changes"
-                    else -> "Publish Lottery Listing"
-                }
-            )
+                        saving = true
+                        listingRepository.save(
+                            waitlistId = waitlistId,
+                            ownerId = deviceId,
+                            campsiteIds = selectedCampsiteIds.toList(),
+                            lotteryName = lotteryName.ifBlank { "Campsite Lottery" },
+                            registrationStartDate = regStart,
+                            registrationEndDate = regEnd,
+                            bookingStartDate = parsedBookStart,
+                            bookingEndDate = parsedBookEnd,
+                            numberOfWinnersToDraw = winnersCount,
+                            maxWaitlistCapacity = capacity,
+                            onSuccess = {
+                                saving = false
+                                navController.popBackStack()
+                            },
+                            onFailure = { e ->
+                                saving = false
+                                Log.e("CreateLottery", "Failed to save lottery", e)
+                                formError = unwrapMessage(e)
+                            },
+                        )
+                    } catch (e: Exception) {
+                        Log.e("CreateLottery", "Failed to parse or validate input", e)
+                        formError = e.message ?: "Check your dates and campsite selection."
+                    }
+                },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    disabledContainerColor = colors.surfaceContainerHighest,
+                    disabledContentColor = colors.onSurfaceVariant,
+                ),
+                enabled = hostAuthorized && !saving && selectedCampsiteIds.isNotEmpty()
+            ) {
+                Text(
+                    when {
+                        saving -> "Saving..."
+                        waitlistId != null -> "Save Changes"
+                        else -> "Publish Lottery Listing"
+                    }
+                )
+            }
         }
     }
 }
@@ -385,30 +435,36 @@ private fun CampsiteLotteryCheckboxRow(
 ) {
     val blocked = conflict != null
     val ownerLabel = if (isMine) "you" else campsite.ownerId.take(8).ifBlank { "?" }
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             checked = selected && !blocked,
             onCheckedChange = { checked -> onToggle(checked) },
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = "${campsite.name} (${campsite.address})")
+        Column(
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(text = "${campsite.name} (${campsite.address})", style = typography.titleMedium)
             Text(
                 text = "Owner: $ownerLabel · $availabilityLabel",
-                fontSize = 11.sp,
+                style = typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
             when {
-                blocked -> Text(
+                blocked -> StatusChip(
                     text = LotteryListingPolicy.conflictExplanation(conflict!!),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.error,
+                    containerColor = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
                 )
                 !periodReady -> Text(
                     text = "Set booking start/end to check date conflicts.",
-                    fontSize = 12.sp,
+                    style = typography.bodySmall,
+                    color = colors.onSurfaceVariant,
                 )
             }
         }

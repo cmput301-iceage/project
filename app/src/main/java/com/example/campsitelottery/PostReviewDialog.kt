@@ -9,7 +9,10 @@ package com.example.campsitelottery
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -57,12 +60,14 @@ fun PostReviewDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isEditing) "Edit your review" else "Write a review") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = field,
                     onValueChange = { field = it },
                     placeholder = { Text("What was your stay like?") },
                     isError = tooLong,
+                    shape = MaterialTheme.shapes.small,
+                    minLines = 3,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 140.dp)
@@ -77,7 +82,7 @@ fun PostReviewDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { onSubmit(ReviewPolicy.normalize(text)) },
                 enabled = ReviewPolicy.validate(text) == null,
                 modifier = Modifier.testTag("submitReviewButton"),

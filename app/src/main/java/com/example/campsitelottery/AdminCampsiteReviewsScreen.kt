@@ -7,29 +7,13 @@
 package com.example.campsitelottery
 
 import android.util.Log
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,13 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
+import com.example.campsitelottery.ui.theme.SectionHeader
+import com.example.campsitelottery.ui.theme.StatusChip
 import java.util.Date
 
 /**
@@ -65,8 +50,8 @@ fun AdminCampsiteReviewsScreen(
     reviewRepository: ReviewRepository = remember { FirestoreReviewRepository() },
     loadCampsite: (String, (Campsite?) -> Unit) -> Unit = ::loadCampsiteFromFirestore,
 ) {
-    val backgroundColor = Color(0xFFFEFAE0)
-    val buttonColor = Color(0xFF283618)
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
 
     var campsite by remember { mutableStateOf<Campsite?>(null) }
     var reviews by remember { mutableStateOf<List<Review>>(emptyList()) }
@@ -124,103 +109,119 @@ fun AdminCampsiteReviewsScreen(
     pendingRemoval?.let { review ->
         AlertDialog(
             onDismissRequest = { pendingRemoval = null },
-            title = { Text("Remove this review?") },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surfaceContainerHigh,
+            title = { Text("Remove this review?", style = typography.headlineSmall) },
             text = {
                 Text(
                     "${ReviewPolicy.displayName(review)}'s review will be deleted for everyone. " +
                         "This can't be undone.\n\n\"${review.text}\"",
-                    maxLines = 12,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    style = typography.bodyLarge,
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         pendingRemoval = null
                         remove(review)
                     },
-                    modifier = Modifier.testTag("confirmRemoveReviewButton"),
-                ) { Text("Remove", color = Color.Red) }
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("confirmRemoveReviewButton"),
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                ) { Text("Remove") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRemoval = null }) { Text("Cancel") }
+                TextButton(
+                    onClick = { pendingRemoval = null },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) { Text("Cancel") }
             },
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White),
-                modifier = Modifier.align(Alignment.CenterStart).testTag("backButton"),
-            ) {
-                Text("< Back")
-            }
-            Text("Reviews", fontSize = 35.sp, color = buttonColor, modifier = Modifier.testTag("adminReviewsHeader"))
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        campsite?.let {
-            Text(
-                it.name.ifBlank { "(unnamed)" },
-                fontSize = 20.sp,
-                color = buttonColor,
-                modifier = Modifier.testTag("adminReviewsCampsiteName"),
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        actionError?.let {
-            Text(it, color = Color.Red, modifier = Modifier.testTag("adminReviewsError"))
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-        message?.let {
-            Text(it, color = buttonColor, modifier = Modifier.testTag("adminReviewsMessage"))
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                isLoading -> CircularProgressIndicator(
-                    color = buttonColor,
-                    modifier = Modifier.align(Alignment.Center),
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column {
+                ScreenHeader(
+                    title = "Reviews",
+                    titleModifier = Modifier.testTag("adminReviewsHeader"),
+                    navigation = {
+                        TextButton(
+                            onClick = { navController.popBackStack() },
+                            shape = MaterialTheme.shapes.medium,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("backButton"),
+                        ) { Text("< Back") }
+                    },
                 )
-                loadError != null -> Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(loadError!!, color = Color.Red)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = { reloadKey++ },
-                        colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = Color.White),
-                        modifier = Modifier.testTag("retryReviewsButton"),
-                    ) { Text("Retry") }
+                campsite?.let { site ->
+                    SectionHeader(site.name.ifBlank { "(unnamed)" }, Modifier.padding(top = 12.dp).testTag("adminReviewsCampsiteName"))
                 }
-                reviews.isEmpty() -> Text(
-                    "This campsite has no reviews.",
-                    fontSize = 18.sp,
-                    color = buttonColor,
-                    modifier = Modifier.align(Alignment.Center).testTag("noReviewsText"),
-                )
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().testTag("adminReviewsList"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            }
+            actionError?.let { error ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.errorContainer,
+                    contentColor = colors.onErrorContainer,
                 ) {
-                    items(reviews, key = { it.userId }) { review ->
+                    Box(Modifier.padding(16.dp)) {
+                        Text(error, Modifier.testTag("adminReviewsError"), style = typography.bodyMedium)
+                    }
+                }
+            }
+            message?.let { feedback ->
+                StatusChip(
+                    feedback, colors.primaryContainer, colors.onPrimaryContainer,
+                    Modifier.testTag("adminReviewsMessage"),
+                )
+            }
+
+            val listModifier = Modifier.fillMaxWidth().weight(1f)
+            LazyColumn(
+                modifier = if (!isLoading && loadError == null && reviews.isNotEmpty()) {
+                    listModifier.testTag("adminReviewsList")
+                } else listModifier,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    isLoading -> item {
+                        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                    loadError != null -> item {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(loadError!!, style = typography.bodyMedium)
+                                OutlinedButton(
+                                    onClick = { reloadKey++ },
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("retryReviewsButton"),
+                                ) { Text("Retry") }
+                            }
+                        }
+                    }
+                    reviews.isEmpty() -> item {
+                        EmptyState("This campsite has no reviews.", Modifier.testTag("noReviewsText"))
+                    }
+                    else -> items(reviews, key = { it.userId }) { review ->
                         AdminReviewRow(
                             review = review,
-                            buttonColor = buttonColor,
+                            buttonColor = colors.onSurface,
                             isRemoving = removingUserId == review.userId,
                             removeEnabled = removingUserId == null,
                             onRemove = { pendingRemoval = review },
@@ -241,38 +242,37 @@ private fun AdminReviewRow(
     removeEnabled: Boolean,
     onRemove: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, buttonColor)
-            .padding(12.dp)
-            .testTag("adminReview_${review.userId}"),
-        verticalAlignment = Alignment.Top,
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("adminReview_${review.userId}"),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(ReviewPolicy.displayName(review), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = buttonColor)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(ReviewPolicy.displayName(review), style = typography.titleMedium, color = buttonColor)
             Text(
                 "${ReviewPolicy.displayDate(review.updatedAt)} · ID ${review.userId.take(8)}",
-                fontSize = 12.sp,
-                color = buttonColor.copy(alpha = 0.7f),
+                style = typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 review.text.ifEmpty { "(no text)" },
-                fontSize = 16.sp,
-                color = buttonColor,
-                modifier = Modifier.testTag("adminReviewText_${review.userId}"),
+                style = typography.bodyLarge,
+                modifier = Modifier.padding(top = 4.dp).testTag("adminReviewText_${review.userId}"),
             )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Button(
-            onClick = onRemove,
-            enabled = removeEnabled,
-            shape = RoundedCornerShape(8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Red, contentColor = Color.White),
-            modifier = Modifier.testTag("removeReview_${review.userId}"),
-        ) {
-            Text(if (isRemoving) "..." else "Remove")
+            TextButton(
+                onClick = onRemove,
+                enabled = removeEnabled,
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = colors.error,
+                    disabledContainerColor = colors.surfaceContainerHighest,
+                    disabledContentColor = colors.onSurfaceVariant,
+                ),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("removeReview_${review.userId}"),
+            ) { Text(if (isRemoving) "..." else "Remove") }
         }
     }
 }

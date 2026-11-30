@@ -6,12 +6,17 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -76,140 +81,150 @@ fun CampsiteLotteryApp(
         }
     }
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") {
-            HomeScreen(
-                navController,
-                userState = userState,
-                userRepository = userRepository,
+    val colorScheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = colorScheme.background,
+        contentColor = colorScheme.onBackground,
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        ) {
+            composable("home") {
+                HomeScreen(
+                    navController,
+                    userState = userState,
+                    userRepository = userRepository,
 
-            )
-        }
-        composable("profile") {
-            ProfileScreen(
-                navController = navController,
-                userState = userState,
-                userRepository = userRepository,
-                onUserChanged = { change ->
-                    // Apply to the latest user, not the one the screen captured, so
-                    // overlapping saves (e.g. edit + notification toggle) don't undo each other.
-                    (userState as? UserState.Ready)?.let { userState = UserState.Ready(change(it.user)) }
-                },
-                onUserDeleted = {
-                    userState = UserState.Deleted
-                    // The delete can complete late (e.g. after reconnecting); only leave
-                    // the profile screen if the user is still on it.
-                    if (navController.currentDestination?.route == "profile") {
-                        navController.popBackStack("home", inclusive = false)
-                    }
-                },
-                onRetry = loadUser,
-            )
-        }
-        composable("lottery") { LotteryScreen(navController, entrantId = deviceId) }
-        composable("booking") { BookingScreen(navController) }
-        composable("booking/{waitlistId}") { backStackEntry ->
-            BookingScreen(
-                navController,
-                waitlistId = backStackEntry.arguments?.getString("waitlistId"),
-                entrantId = deviceId,
-            )
-        }
-        composable("notification") { NotificationScreen(navController) }
-        composable("reservation") {
-            ReservationScreen(navController, entrantId = deviceId)
-        }
-        composable("campsiteInfo/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            CampsiteInfoScreen(navController, campsiteId, deviceId)
-        }
-        composable("campsiteReviews/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            CampsiteReviewsScreen(
-                navController,
-                campsiteId,
-                deviceId,
-                authorName = (userState as? UserState.Ready)?.user?.name.orEmpty(),
-            )
-        }
-        composable("adminDashboard") {
-            AdminDashboardScreen(
-                navController,
-                userState = userState,
-                userRepository = userRepository
-            )}
-        composable("ownerDashboard") {
-            OwnerDashboardScreen(
-                navController,
-                deviceId
-            )}
-        composable("registerCampsite") {
-            RegisterCampsiteScreen(navController, campsiteId = null, deviceId)
-        }
-        composable("registerCampsite/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId")
-            RegisterCampsiteScreen(navController, campsiteId = campsiteId, deviceId)
-        }
-        composable("createLottery") {
-            CreateLotteryScreen(
-                navController,
-                deviceId
-            )}
-        composable("editLottery/{waitlistId}") { backStackEntry ->
-            val waitlistId = backStackEntry.arguments?.getString("waitlistId")
-            CreateLotteryScreen(
-                navController,
-                deviceId,
-                waitlistId = waitlistId
-            )}
-        composable("adminNotifications") {AdminNotificationLogScreen(navController)}
-        composable("adminProfiles") {
-            AdminProfilesScreen(
-                navController,
-                userState = userState,
-                userRepository = userRepository
-            )}
-        composable("adminCampsites") {AdminCampsitesScreen(navController)}
-        composable("adminCampsiteRatings/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            AdminCampsiteRatingsScreen(navController, campsiteId)
-        }
-        composable("adminCampsiteReviews/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
-            AdminCampsiteReviewsScreen(navController, campsiteId)
-        }
-        composable("adminImages") {AdminImagesScreen(navController)}
-        composable("adminMessages") { AdminMessagesScreen(navController) }
-        composable("messages") {
-            MessagesInboxScreen(navController, userId = deviceId)
-        }
-        composable("ownerViewReservationsScreen") {
-            OwnerViewReservationsScreen(
-                navController,
-                deviceId
-            )}
-        composable("ownerViewLotteriesScreen") {
-            OwnerViewLotteriesScreen(
-                navController,
-                deviceId
-            )}
-        composable("ownerViewNotifications") {
-            OwnerViewNotificationsScreen(
-                navController,
-                deviceId
-            )}
-        composable("ownerViewReservationDetails/{reservationId}") { backStackEntry ->
-            val reservationId = backStackEntry.arguments?.getString("reservationId")
-            OwnerViewReservationDetailScreen(
-                navController,
-                reservationId = reservationId,
-                deviceId = deviceId,
-            )
-        }
-        composable("ownerViewLotteryDetails/{waitlistId}") { backStackEntry ->
-            val waitlistId = backStackEntry.arguments?.getString("waitlistId")
-            OwnerViewLotteryDetails(navController, waitlistId = waitlistId)
+                )
+            }
+            composable("profile") {
+                ProfileScreen(
+                    navController = navController,
+                    userState = userState,
+                    userRepository = userRepository,
+                    onUserChanged = { change ->
+                        // Apply to the latest user, not the one the screen captured, so
+                        // overlapping saves (e.g. edit + notification toggle) don't undo each other.
+                        (userState as? UserState.Ready)?.let { userState = UserState.Ready(change(it.user)) }
+                    },
+                    onUserDeleted = {
+                        userState = UserState.Deleted
+                        // The delete can complete late (e.g. after reconnecting); only leave
+                        // the profile screen if the user is still on it.
+                        if (navController.currentDestination?.route == "profile") {
+                            navController.popBackStack("home", inclusive = false)
+                        }
+                    },
+                    onRetry = loadUser,
+                )
+            }
+            composable("lottery") { LotteryScreen(navController, entrantId = deviceId) }
+            composable("booking") { BookingScreen(navController) }
+            composable("booking/{waitlistId}") { backStackEntry ->
+                BookingScreen(
+                    navController,
+                    waitlistId = backStackEntry.arguments?.getString("waitlistId"),
+                    entrantId = deviceId,
+                )
+            }
+            composable("notification") { NotificationScreen(navController) }
+            composable("reservation") {
+                ReservationScreen(navController, entrantId = deviceId)
+            }
+            composable("campsiteInfo/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
+                CampsiteInfoScreen(navController, campsiteId, deviceId)
+            }
+            composable("campsiteReviews/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
+                CampsiteReviewsScreen(
+                    navController,
+                    campsiteId,
+                    deviceId,
+                    authorName = (userState as? UserState.Ready)?.user?.name.orEmpty(),
+                )
+            }
+            composable("adminDashboard") {
+                AdminDashboardScreen(
+                    navController,
+                    userState = userState,
+                    userRepository = userRepository
+                )}
+            composable("ownerDashboard") {
+                OwnerDashboardScreen(
+                    navController,
+                    deviceId
+                )}
+            composable("registerCampsite") {
+                RegisterCampsiteScreen(navController, campsiteId = null, deviceId)
+            }
+            composable("registerCampsite/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                RegisterCampsiteScreen(navController, campsiteId = campsiteId, deviceId)
+            }
+            composable("createLottery") {
+                CreateLotteryScreen(
+                    navController,
+                    deviceId
+                )}
+            composable("editLottery/{waitlistId}") { backStackEntry ->
+                val waitlistId = backStackEntry.arguments?.getString("waitlistId")
+                CreateLotteryScreen(
+                    navController,
+                    deviceId,
+                    waitlistId = waitlistId
+                )}
+            composable("adminNotifications") {AdminNotificationLogScreen(navController)}
+            composable("adminProfiles") {
+                AdminProfilesScreen(
+                    navController,
+                    userState = userState,
+                    userRepository = userRepository
+                )}
+            composable("adminCampsites") {AdminCampsitesScreen(navController)}
+            composable("adminCampsiteRatings/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
+                AdminCampsiteRatingsScreen(navController, campsiteId)
+            }
+            composable("adminCampsiteReviews/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId") ?: ""
+                AdminCampsiteReviewsScreen(navController, campsiteId)
+            }
+            composable("adminImages") {AdminImagesScreen(navController)}
+            composable("adminMessages") { AdminMessagesScreen(navController) }
+            composable("messages") {
+                MessagesInboxScreen(navController, userId = deviceId)
+            }
+            composable("ownerViewReservationsScreen") {
+                OwnerViewReservationsScreen(
+                    navController,
+                    deviceId
+                )}
+            composable("ownerViewLotteriesScreen") {
+                OwnerViewLotteriesScreen(
+                    navController,
+                    deviceId
+                )}
+            composable("ownerViewNotifications") {
+                OwnerViewNotificationsScreen(
+                    navController,
+                    deviceId
+                )}
+            composable("ownerViewReservationDetails/{reservationId}") { backStackEntry ->
+                val reservationId = backStackEntry.arguments?.getString("reservationId")
+                OwnerViewReservationDetailScreen(
+                    navController,
+                    reservationId = reservationId,
+                    deviceId = deviceId,
+                )
+            }
+            composable("ownerViewLotteryDetails/{waitlistId}") { backStackEntry ->
+                val waitlistId = backStackEntry.arguments?.getString("waitlistId")
+                OwnerViewLotteryDetails(navController, waitlistId = waitlistId)
+            }
         }
     }
 }
-

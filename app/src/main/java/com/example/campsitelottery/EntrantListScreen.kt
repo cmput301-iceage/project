@@ -7,6 +7,7 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -14,10 +15,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
 import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
@@ -60,36 +61,43 @@ fun EntrantListScreen(
             }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Button(onClick = { navController.popBackStack() }, shape = RectangleShape) {
-            Text("Back")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(text = "Joined Entrants", fontSize = 28.sp)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                ScreenHeader(title = "Joined Entrants", navigation = {
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.medium,
+                    ) { Text("Back") }
+                })
             }
-            waitlist == null || waitlist!!.joinedEntrantIds.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No entrants have joined this lottery yet.", fontSize = 16.sp)
+            when {
+                isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-            }
-            else -> {
-                LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    items(entrantNames) { entrant ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Text(text = "Entrant: $entrant", fontSize = 18.sp)
-                            }
-                        }
+                waitlist == null || waitlist!!.joinedEntrantIds.isEmpty() -> item {
+                    EmptyState("No entrants have joined this lottery yet.")
+                }
+                else -> items(entrantNames) { entrant ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Text(
+                            text = "Entrant: $entrant",
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
                 }
             }

@@ -1,33 +1,42 @@
 package com.example.campsitelottery
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun InfoRow(label: String, value: String?) {
     // colors for styling
-    val backgroundColor = Color(0xFFFEFAE0)
-    val buttonColor = Color(0xFF283618)
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
 
-    var printText = "N/A"
-    if (value != null) printText = value
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = backgroundColor)
-        Spacer(Modifier.width(16.dp))
-        Text(printText, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, color = backgroundColor)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.5f) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label, style = typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(value ?: "N/A", style = typography.bodyMedium, color = colors.onSurface)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label, Modifier.weight(2f), style = typography.labelLarge, color = colors.onSurfaceVariant)
+                Text(
+                    value ?: "N/A",
+                    Modifier.weight(3f),
+                    style = typography.bodyMedium,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
     }
 }

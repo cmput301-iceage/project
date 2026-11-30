@@ -8,8 +8,10 @@
  */
 package com.example.campsitelottery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -20,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -38,13 +42,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.NavGroup
+import com.example.campsitelottery.ui.theme.NavRow
+import com.example.campsitelottery.ui.theme.ScreenHeader
 
 /**
  * Shows the current device user's profile and lets them edit their name, email and
@@ -127,178 +133,171 @@ fun ProfileScreen(
         )
     }
 
+    val colors = MaterialTheme.colorScheme
     Column(
-        // Scrollable + imePadding so the edit form's Save button stays reachable in
+        // Scrollable so the edit form's Save button stays reachable in
         // landscape, with large fonts, or with the keyboard open.
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-
-        ) {
-
-        Row(
-            modifier = Modifier
-                .padding(vertical = 12.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Absolute.Left
-
-        ) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton")
-
-            ) {
-                Text("Back")
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Button(
-                onClick = { showDeleteDialog = true },
-                enabled = userState is UserState.Ready && !isDeleting,
-                shape = RectangleShape,
-                modifier = Modifier.testTag("deleteProfileButton"),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            .padding(bottom = 24.dp),
+    ) {
+        ScreenHeader(
+            title = "Profile",
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
                 ) {
-                Text(if (isDeleting) "Deleting..." else "Delete Profile")
-            }
-
-        }
-
-        deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text("Back")
+                }
+            },
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Column(
-            modifier = Modifier.fillMaxWidth().testTag("profileInfo")
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+            border = BorderStroke(1.dp, colors.outlineVariant),
         ) {
-            when (userState) {
-                is UserState.Loading -> Text("Loading profile...")
-                is UserState.Deleted -> {
-                    Text("Your profile has been deleted.")
-                    Button(
-                        onClick = onRetry,
-                        shape = RectangleShape,
-                        modifier = Modifier.testTag("createProfileButton"),
-                    ) {
-                        Text("Create New Profile")
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("profileInfo"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when (userState) {
+                    is UserState.Loading -> Text("Loading profile...", style = MaterialTheme.typography.bodyLarge)
+                    is UserState.Deleted -> {
+                        Text("Your profile has been deleted.", style = MaterialTheme.typography.bodyLarge)
+                        Button(
+                            onClick = onRetry,
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("createProfileButton"),
+                        ) {
+                            Text("Create New Profile")
+                        }
                     }
-                }
-                is UserState.Failed -> {
-                    Text(
-                        "Couldn't load your profile: ${userState.message}",
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Button(onClick = onRetry, shape = RectangleShape) { Text("Retry") }
-                }
-                is UserState.Ready -> {
-                    // Outside the edit/view switch so a photo being processed isn't
-                    // lost or duplicated when Edit Profile is opened or cancelled.
-                    ProfilePhotoSection(
-                        user = userState.user,
-                        userRepository = userRepository,
-                        imagePicker = imagePicker,
-                        onUserChanged = onUserChanged,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    if (isEditing) {
-                        EditProfileForm(
+                    is UserState.Failed -> {
+                        Text(
+                            "Couldn't load your profile: ${userState.message}",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.error,
+                        )
+                        Button(
+                            onClick = onRetry,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text("Retry") }
+                    }
+                    is UserState.Ready -> {
+                        // Outside the edit/view switch so a photo being processed isn't
+                        // lost or duplicated when Edit Profile is opened or cancelled.
+                        ProfilePhotoSection(
                             user = userState.user,
                             userRepository = userRepository,
-                            onSaved = { change ->
-                                onUserChanged(change)
-                                isEditing = false
-                            },
-                            onCancel = { isEditing = false },
+                            imagePicker = imagePicker,
+                            onUserChanged = onUserChanged,
                         )
-                    } else {
-                        ProfileDetails(userState.user)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Button(
-                            onClick = { isEditing = true },
-                            shape = RectangleShape,
-                            modifier = Modifier.testTag("editProfileButton"),
-                        ) {
-                            Text("Edit Profile")
+                        Spacer(modifier = Modifier.height(4.dp))
+                        if (isEditing) {
+                            EditProfileForm(
+                                user = userState.user,
+                                userRepository = userRepository,
+                                onSaved = { change ->
+                                    onUserChanged(change)
+                                    isEditing = false
+                                },
+                                onCancel = { isEditing = false },
+                            )
+                        } else {
+                            ProfileDetails(userState.user)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            OutlinedButton(
+                                onClick = { isEditing = true },
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("editProfileButton"),
+                            ) {
+                                Text("Edit Profile")
+                            }
                         }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(200.dp))
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            //TODO:
-            Button(
-                onClick = { navController.navigate("reservation") },
-                modifier = Modifier.fillMaxWidth().testTag("toReserveButton"),
-                shape = RectangleShape
-            ) {
-                Text("View Reservations")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { navController.navigate("notification") },
-                modifier = Modifier.fillMaxWidth().testTag("toNotificationButton"),
-                shape = RectangleShape
-            ) {
-                Text("View Notifications")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { navController.navigate("lottery") },
-                modifier = Modifier.fillMaxWidth().testTag("toLotteryButton"),
-                shape = RectangleShape
-            ) {
-                Text("View Lotteries")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = { navController.navigate("messages") },
-                modifier = Modifier.fillMaxWidth().testTag("toMessagesButton"),
-                shape = RectangleShape
-            ) {
-                Text("View Messages")
-            }
+        deleteError?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error)
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
-
-        notificationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        Row(
-            modifier = Modifier.fillMaxWidth()
+        TextButton(
+            onClick = { showDeleteDialog = true },
+            enabled = userState is UserState.Ready && !isDeleting,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = colors.error,
+                disabledContentColor = colors.onSurfaceVariant,
+            ),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("deleteProfileButton"),
         ) {
-            Button(
+            Text(if (isDeleting) "Deleting..." else "Delete Profile")
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        NavGroup(
+            {
+                NavRow(
+                    text = "View Reservations",
+                    onClick = { navController.navigate("reservation") },
+                    modifier = Modifier.testTag("toReserveButton"),
+                )
+            },
+            {
+                NavRow(
+                    text = "View Notifications",
+                    onClick = { navController.navigate("notification") },
+                    modifier = Modifier.testTag("toNotificationButton"),
+                )
+            },
+            {
+                NavRow(
+                    text = "View Lotteries",
+                    onClick = { navController.navigate("lottery") },
+                    modifier = Modifier.testTag("toLotteryButton"),
+                )
+            },
+            {
+                NavRow(
+                    text = "View Messages",
+                    onClick = { navController.navigate("messages") },
+                    modifier = Modifier.testTag("toMessagesButton"),
+                )
+            },
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        notificationError?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TextButton(
                 onClick = { showPolicyDialog = true },
-                modifier = Modifier.testTag("toPolicyButton"),
-                shape = RectangleShape
+                modifier = Modifier.heightIn(min = 48.dp).testTag("toPolicyButton"),
             ) {
                 Text(text = "Policy and Guidelines")
-
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
-
             val readyUser = (userState as? UserState.Ready)?.user
-            Button(
+            TextButton(
                 onClick = { readyUser?.let(::toggleNotifications) },
                 enabled = readyUser != null && !isSavingNotifications,
-                modifier = Modifier.testTag("toOutNotificationButton"),
-                shape = RectangleShape
+                modifier = Modifier.heightIn(min = 48.dp).testTag("toOutNotificationButton"),
             ) {
                 Text(
                     if (readyUser?.notificationsEnabled == false) "Opt in Notifications"
@@ -306,8 +305,6 @@ fun ProfileScreen(
                 )
             }
         }
-
-
     }
 }
 
@@ -364,13 +361,17 @@ private fun ProfilePhotoSection(
             title = { Text("Remove profile picture?") },
             text = { Text("Your profile picture will be deleted.") },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showRemoveDialog = false
                         save(null)
                     },
                     modifier = Modifier.testTag("confirmRemovePhotoButton"),
-                ) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text("Remove") }
             },
             dismissButton = {
                 TextButton(
@@ -382,18 +383,17 @@ private fun ProfilePhotoSection(
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        ProfileAvatar(image = user.profileImageUrl, name = user.name)
+        ProfileAvatar(image = user.profileImageUrl, name = user.name, size = 64.dp)
         Spacer(modifier = Modifier.width(16.dp))
         // IntrinsicSize.Max makes both buttons as wide as the wider label.
         Column(modifier = Modifier.width(IntrinsicSize.Max)) {
-            Button(
+            OutlinedButton(
                 onClick = {
                     photoError = null
                     picker.pick()
                 },
                 enabled = !busy,
-                shape = RectangleShape,
-                modifier = Modifier.fillMaxWidth().testTag("choosePhotoButton"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choosePhotoButton"),
             ) {
                 Text(
                     when {
@@ -405,11 +405,14 @@ private fun ProfilePhotoSection(
                 )
             }
             if (hasPhoto) {
-                Button(
+                TextButton(
                     onClick = { showRemoveDialog = true },
                     enabled = !busy,
-                    shape = RectangleShape,
-                    modifier = Modifier.fillMaxWidth().testTag("removePhotoButton"),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("removePhotoButton"),
                 ) {
                     Text("Remove Photo")
                 }
@@ -417,7 +420,12 @@ private fun ProfilePhotoSection(
         }
     }
     photoError?.let {
-        Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("photoErrorText"))
+        Text(
+            it,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag("photoErrorText"),
+        )
     }
 }
 
@@ -429,8 +437,15 @@ private fun DeleteProfileDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text("Delete profile?") },
         text = { Text("This permanently deletes your name, email and phone number. This can't be undone.") },
         confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.testTag("confirmDeleteButton")) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+                modifier = Modifier.testTag("confirmDeleteButton"),
+            ) {
+                Text("Delete")
             }
         },
         dismissButton = {
@@ -444,9 +459,9 @@ private fun DeleteProfileDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
 /** Read-only view of a user's contact details. Blank fields show as "Not set". */
 @Composable
 private fun ProfileDetails(user: User) {
-    Text("Name: ${user.name.ifBlank { "Not set" }}")
-    Text("Email: ${user.email?.ifBlank { null } ?: "Not set"}")
-    Text("Phone Number: ${user.phoneNumber?.ifBlank { null } ?: "Not set"}")
+    Text("Name: ${user.name.ifBlank { "Not set" }}", style = MaterialTheme.typography.bodyLarge)
+    Text("Email: ${user.email?.ifBlank { null } ?: "Not set"}", style = MaterialTheme.typography.bodyLarge)
+    Text("Phone Number: ${user.phoneNumber?.ifBlank { null } ?: "Not set"}", style = MaterialTheme.typography.bodyLarge)
 }
 
 /**
@@ -518,27 +533,22 @@ private fun EditProfileForm(
         tag = "phoneField",
     )
 
-    saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    saveError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
 
     Spacer(modifier = Modifier.height(8.dp))
-    Row {
-        Button(
-            onClick = ::save,
-            enabled = !isSaving,
-            shape = RectangleShape,
-            modifier = Modifier.testTag("saveProfileButton"),
-        ) {
-            Text(if (isSaving) "Saving..." else "Save")
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        OutlinedButton(
-            onClick = onCancel,
-            enabled = !isSaving,
-            shape = RectangleShape,
-            modifier = Modifier.testTag("cancelEditButton"),
-        ) {
-            Text("Cancel")
-        }
+    Button(
+        onClick = ::save,
+        enabled = !isSaving,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("saveProfileButton"),
+    ) {
+        Text(if (isSaving) "Saving..." else "Save")
+    }
+    TextButton(
+        onClick = onCancel,
+        enabled = !isSaving,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("cancelEditButton"),
+    ) {
+        Text("Cancel")
     }
 }
 
@@ -559,6 +569,11 @@ private fun ProfileTextField(
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = true,
+        shape = MaterialTheme.shapes.small,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        ),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth().testTag(tag),
     )

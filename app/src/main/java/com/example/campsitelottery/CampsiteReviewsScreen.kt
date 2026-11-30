@@ -7,24 +7,26 @@
 package com.example.campsitelottery
 
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,14 +36,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.campsitelottery.ui.theme.EmptyState
+import com.example.campsitelottery.ui.theme.ScreenHeader
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Date
 
@@ -158,24 +159,28 @@ fun CampsiteReviewsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Absolute.Left) {
-            Button(
-                onClick = { navController.popBackStack() },
-                shape = RectangleShape,
-                modifier = Modifier.testTag("toBackButton"),
-            ) {
-                Text("Back")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Reviews", fontSize = 40.sp, modifier = Modifier.testTag("reviewsHeader"))
+        ScreenHeader(
+            title = "Reviews",
+            titleModifier = Modifier.testTag("reviewsHeader"),
+            navigation = {
+                TextButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("toBackButton"),
+                ) {
+                    Text("Back")
+                }
+            },
+        )
         campsite?.let {
-            Text(it.name, fontSize = 18.sp, modifier = Modifier.testTag("reviewsCampsiteName"))
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                it.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("reviewsCampsiteName"),
+            )
         }
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -185,12 +190,15 @@ fun CampsiteReviewsScreen(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("Could not load this campsite.", fontSize = 18.sp, modifier = Modifier.testTag("campsiteMissingText"))
+                    Text(
+                        "Could not load this campsite.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.testTag("campsiteMissingText"),
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
+                    OutlinedButton(
                         onClick = { reloadKey++ },
-                        shape = RectangleShape,
-                        modifier = Modifier.testTag("retryCampsiteButton"),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("retryCampsiteButton"),
                     ) { Text("Retry") }
                 }
                 isLoading || !campsiteLoaded -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -198,22 +206,24 @@ fun CampsiteReviewsScreen(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(loadError!!, color = MaterialTheme.colorScheme.error)
+                    Text(
+                        loadError!!,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Button(
+                    OutlinedButton(
                         onClick = { reloadKey++ },
-                        shape = RectangleShape,
-                        modifier = Modifier.testTag("retryReviewsButton"),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("retryReviewsButton"),
                     ) { Text("Retry") }
                 }
-                reviews.isEmpty() -> Text(
+                reviews.isEmpty() -> EmptyState(
                     if (canReview) "No reviews yet. Be the first to write one!" else "No reviews yet.",
-                    fontSize = 18.sp,
-                    modifier = Modifier.align(Alignment.Center).testTag("noReviewsText"),
+                    textModifier = Modifier.testTag("noReviewsText"),
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("reviewList"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(reviews, key = { it.userId }) { review ->
                         ReviewCard(review, isMine = review.userId == deviceId)
@@ -224,20 +234,29 @@ fun CampsiteReviewsScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
         submitError?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, modifier = Modifier.testTag("reviewErrorText"))
-            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("reviewErrorText"),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
         message?.let {
-            Text(it, fontSize = 14.sp, modifier = Modifier.testTag("reviewMessageText"))
-            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.testTag("reviewMessageText"),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         if (canReview) {
             Button(
                 onClick = { showDialog = true },
                 enabled = !isSubmitting && !isLoading && loadError == null,
-                shape = RectangleShape,
-                modifier = Modifier.fillMaxWidth().testTag("writeReviewButton"),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("writeReviewButton"),
             ) {
                 Text(
                     when {
@@ -254,20 +273,30 @@ fun CampsiteReviewsScreen(
 /** One review: who wrote it, when, and what they said. */
 @Composable
 private fun ReviewCard(review: Review, isMine: Boolean) {
-    Card(modifier = Modifier.fillMaxWidth().testTag("reviewCard_${review.userId}")) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("reviewCard_${review.userId}"),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 ReviewPolicy.displayName(review) + if (isMine) " (you)" else "",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 ReviewPolicy.displayDate(review.updatedAt),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(review.text, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                review.text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
