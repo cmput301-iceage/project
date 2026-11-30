@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -72,6 +73,7 @@ class LotteryJoinSectionTest {
         siteOwner: String = "owner",
         loadError: String? = null,
         unreadable: Int = 0,
+        profileDeleted: Boolean = false,
     ) {
         repo = InMemoryLotteryJoinRepository(lotteries.toList(), campsiteOwners = mapOf("site1" to siteOwner), clock = { now })
         shownState.value = lotteries.toList()
@@ -96,6 +98,7 @@ class LotteryJoinSectionTest {
                 repository = refreshing,
                 loadError = loadErrorState.value,
                 unreadableCount = unreadable,
+                profileDeleted = profileDeleted,
                 onJoined = { joinedLotteries += it.waitlistId },
                 now = { now },
             )
@@ -254,5 +257,19 @@ class LotteryJoinSectionTest {
         show(lottery(), loadError = "offline")
         composeRule.onNodeWithTag("lotteryLoadErrorText").assertTextEquals("Couldn't load this campsite's lotteries: offline")
         composeRule.onNodeWithTag("joinWaitlistButton_w1").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDeletedProfileCantJoinAndIsToldWhy() {
+        show(lottery(), profileDeleted = true)
+        composeRule.onNodeWithTag("joinBlockedText_w1").assertTextEquals(LotteryJoinPolicy.PROFILE_DELETED_MESSAGE)
+        composeRule.onNodeWithTag("joinWaitlistButton_w1").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aDeletedProfileCanStillLeave() {
+        show(lottery(joined = listOf("me")), profileDeleted = true)
+        composeRule.onNodeWithTag("leaveWaitlistButton_w1").assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("joinMessage_w1").assertTextEquals("You left Summer Lottery.")
     }
 }
