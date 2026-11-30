@@ -138,6 +138,20 @@ object LotteryJoinPolicy {
         }
     }
 
+    /** Why someone whose profile was deleted (and not yet recreated) can't join a lottery. */
+    const val PROFILE_DELETED_MESSAGE = "Your profile has been deleted. Create a new profile to join lotteries."
+
+    /**
+     * Why a join was rejected because no profile exists. Worded for both a deleted profile
+     * and a new one that's still being set up when the app first opens.
+     */
+    const val PROFILE_MISSING_MESSAGE =
+        "Your profile isn't set up. Wait a moment and try again, or if you deleted it, create a new profile."
+
+    /** Whether [userId] is on [lottery]'s waitlist and can still leave it, i.e. it hasn't been drawn yet. */
+    fun canLeave(lottery: Waitlist, userId: String): Boolean =
+        userId in lottery.joinedEntrantIds && !lottery.isDrawn
+
     /** @throws IllegalStateException with a message for the user if [userId] can't leave [lottery]. */
     fun requireCanLeave(lottery: Waitlist, userId: String) {
         check(userId in lottery.joinedEntrantIds) { "You're not on this lottery's waitlist." }
@@ -225,12 +239,17 @@ class FirestoreLotteryJoinRepository(
         }
         val lotteryRef = lottery(waitlistId)
         val campsiteRef = db.collection("campsites").document(campsiteId)
+        val userRef = db.collection("users").document(userId)
         db.runTransaction { tx ->
-            // Both reads come before the write, as Firestore transactions require.
+            // All reads come before the write, as Firestore transactions require.
             val lotteryDoc = tx.get(lotteryRef)
             val campsiteDoc = tx.get(campsiteRef)
+            val userDoc = tx.get(userRef)
             check(lotteryDoc.exists()) { "This lottery no longer exists." }
             check(campsiteDoc.exists()) { "This campsite no longer exists." }
+            // A deleted profile is only recreated on the next launch, so the device can
+            // still be here without one. (A new user's profile can also still be saving.)
+            check(userDoc.exists()) { LotteryJoinPolicy.PROFILE_MISSING_MESSAGE }
             val lottery = readLottery(lotteryDoc)
             check(campsiteId in lottery.campsiteIds) { "This lottery isn't for this campsite." }
             LotteryJoinPolicy.requireCanJoin(lottery, userId, clock(), campsiteDoc.getString("ownerId"))
@@ -332,6 +351,8 @@ class InMemoryLotteryJoinRepository(
  * @param repository where joining and leaving are saved.
  * @param loadError shown, with no Join or Leave buttons, if the lotteries couldn't be loaded.
  * @param unreadableCount how many of the campsite's lotteries couldn't be read.
+ * @param profileDeleted true when the user deleted their profile and it hasn't been recreated yet;
+ *   Join is then disabled with an explanation, while Leave still works.
  * @param onJoined called after the user joins, with the lottery they joined.
  * @param now the current time.
  */
@@ -344,6 +365,7 @@ fun LotteryJoinSection(
     repository: LotteryJoinRepository,
     loadError: String? = null,
     unreadableCount: Int = 0,
+    profileDeleted: Boolean = false,
     onJoined: (Waitlist) -> Unit = {},
     now: () -> Date = { Date() },
 ) {
@@ -426,6 +448,7 @@ fun LotteryJoinSection(
                     feedback = feedback?.takeIf { it.waitlistId == lottery.waitlistId },
                     saving = saving?.takeIf { it.waitlistId == lottery.waitlistId },
                     actionsEnabled = saving == null,
+                    joinBlockedReason = LotteryJoinPolicy.PROFILE_DELETED_MESSAGE.takeIf { profileDeleted },
                     onJoin = { join(lottery) },
                     onLeave = { leave(lottery) },
                 )
@@ -471,6 +494,7 @@ private fun LotteryEntry(
     feedback: LotteryFeedback?,
     saving: LotteryAction?,
     actionsEnabled: Boolean,
+    joinBlockedReason: String?,
     onJoin: () -> Unit,
     onLeave: () -> Unit,
 ) {
@@ -526,10 +550,19 @@ private fun LotteryEntry(
         }
         when (status) {
             JoinStatus.CAN_JOIN -> {
+                joinBlockedReason?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.testTag("joinBlockedText_$id"),
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Button(
                     onClick = onJoin,
-                    enabled = actionsEnabled,
+                    enabled = actionsEnabled && joinBlockedReason == null,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("joinWaitlistButton_$id"),
                 ) { Text(savingLabel ?: "Join Lottery") }
             }
