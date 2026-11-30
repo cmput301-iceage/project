@@ -192,8 +192,8 @@ replaces.
 "Finish Camp Owner (1.2) 'Provide campsite details' by letting owners set the campsite's map location, and show it on the campsite details screen; add tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
 
 
-KDOC COMMENTS (NOVEMBER 30, 2026, CLAUDE CODE SESSION)
-------------------------------------------------------
+KDOC COMMENTS (NOVEMBER 30, 2026)
+---------------------------------
 
 Dokka reported 90 undocumented public declarations. Claude (Anthropic, Claude
 Opus 5.5) wrote KDoc comments for all of them, read from each function's code,
@@ -215,4 +215,4 @@ OwnerViewReservationsScreen.kt, ProfileImage.kt, RatingPolicy.kt,
 ReservationScreen.kt, dateFormatter.kt, ui/theme/Color.kt, ui/theme/Theme.kt,
 ui/theme/Type.kt
 
-"Add the KDocs for everyone, regenerate the Dokka HTML and push to main." prompt. Claude, Opus 5.5, Anthropic, 30 Nov. 2026, Claude Code.
+"Add the KDocs for everyone, regenerate the Dokka HTML and push to main." prompt. Claude, Opus 5.5, Anthropic, 30 Nov. 2026.
