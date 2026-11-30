@@ -102,6 +102,12 @@ fun OwnerDashboardScreen(
                 Text("View Notifications")
             }
         }
+        // Own row: a third button doesn't fit beside the two above on a phone screen.
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { navController.navigate("messages") }, shape = RectangleShape) {
+                Text("Messages")
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         Text("My Campsites", fontSize = 28.sp)

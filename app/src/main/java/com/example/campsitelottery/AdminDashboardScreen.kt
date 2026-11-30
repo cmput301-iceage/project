@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +67,7 @@ fun AdminDashboardScreen(
 
         ) {
 
-        // Row for back button and centered header
+        // Row for back button, header and notif log
         Row(
             modifier = Modifier
                 .fillMaxWidth(),
@@ -79,7 +78,8 @@ fun AdminDashboardScreen(
                 onClick = { navController.popBackStack() },
                 shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor
+                    containerColor = buttonColor,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .testTag("backButton")
@@ -94,7 +94,19 @@ fun AdminDashboardScreen(
                 modifier = Modifier.testTag("adminHeader")
             )
 
-            Spacer(modifier = Modifier.width(80.dp))
+            Button(
+                onClick = { navController.navigate("adminNotifications") },
+                shape = RoundedCornerShape(8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = buttonColor,
+                    contentColor = Color.White
+                ),
+                modifier = Modifier.testTag("toNotificationsButton")
+
+            ) {
+                // unicode for bell icon
+                Text("\uD83D\uDD14")
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -110,7 +122,8 @@ fun AdminDashboardScreen(
                 onClick = { navController.navigate("adminProfiles") },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor
+                    containerColor = buttonColor,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
@@ -131,7 +144,8 @@ fun AdminDashboardScreen(
                 onClick = { navController.navigate("adminCampsites") },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor
+                    containerColor = buttonColor,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
@@ -152,7 +166,8 @@ fun AdminDashboardScreen(
                 onClick = { navController.navigate("adminImages") },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor
+                    containerColor = buttonColor,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
@@ -173,7 +188,8 @@ fun AdminDashboardScreen(
                 onClick = { navController.navigate("adminMessages") },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor
+                    containerColor = buttonColor,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
