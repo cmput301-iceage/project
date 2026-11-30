@@ -49,8 +49,6 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Non-blocking until main's existing lint error (MainActivity.kt:33) is fixed.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 

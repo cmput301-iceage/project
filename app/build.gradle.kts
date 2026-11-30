@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.work.runtime.ktx)
+    // Play Services pulls in fragment 1.1.0; registerForActivityResult needs 1.3.0+ (lint InvalidFragmentVersionForActivityResult).
+    implementation("androidx.fragment:fragment:1.9.1")
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
