@@ -7,6 +7,7 @@
  */
 package com.example.campsitelottery
 
+import android.util.Log
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -80,6 +81,37 @@ class FirestoreUserRepository(
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit,
     ) {
+        leaveUndrawnLotteries(
+            userId,
+            deleteProfile = true,
+            onSuccess = {
+                // Joins need the profile, so none can start now. A second pass takes the
+                // user off any lottery they joined between the first pass's query and the delete.
+                leaveUndrawnLotteries(
+                    userId,
+                    deleteProfile = false,
+                    onSuccess = onSuccess,
+                    onFailure = { e ->
+                        // The profile is already gone, so report the delete as done.
+                        Log.w(TAG, "Couldn't recheck lotteries after deleting $userId", e)
+                        onSuccess()
+                    },
+                )
+            },
+            onFailure = onFailure,
+        )
+    }
+
+    /**
+     * Takes [userId] off every lottery that hasn't been drawn, and deletes their profile
+     * in the same transaction when [deleteProfile] is true.
+     */
+    private fun leaveUndrawnLotteries(
+        userId: String,
+        deleteProfile: Boolean,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit,
+    ) {
         // A transaction can read documents but can't run a query, so find the
         // lotteries the user joined first. Server only, so a stale cache can't miss one.
         db.collection(WAITLISTS_COLLECTION)
@@ -90,12 +122,13 @@ class FirestoreUserRepository(
                 val lotteryRefs = snapshot.documents
                     .filter { doc -> canLeave(doc, userId) }
                     .map { it.reference }
+                if (lotteryRefs.isEmpty() && !deleteProfile) return@addOnSuccessListener onSuccess()
                 db.runTransaction { tx ->
                     // Re-read each lottery so one drawn since the query keeps its entrants.
-                    // A failed read throws and aborts the delete rather than skipping it.
+                    // A failed read throws and aborts the transaction rather than skipping it.
                     val toLeave = lotteryRefs.filter { ref -> canLeave(tx.get(ref), userId) }
                     toLeave.forEach { tx.update(it, "joinedEntrantIds", FieldValue.arrayRemove(userId)) }
-                    tx.delete(users.document(userId))
+                    if (deleteProfile) tx.delete(users.document(userId))
                 }
                     .addOnSuccessListener { onSuccess() }
                     .addOnFailureListener(onFailure)
@@ -162,5 +195,7 @@ class FirestoreUserRepository(
 
         /** Name of the Firestore collection that holds lotteries and their waitlists. */
         private const val WAITLISTS_COLLECTION = "waitlists"
+
+        private const val TAG = "FirestoreUserRepository"
     }
 }

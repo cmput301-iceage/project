@@ -141,6 +141,13 @@ object LotteryJoinPolicy {
     /** Why someone whose profile was deleted (and not yet recreated) can't join a lottery. */
     const val PROFILE_DELETED_MESSAGE = "Your profile has been deleted. Create a new profile to join lotteries."
 
+    /**
+     * Why a join was rejected because no profile exists. Worded for both a deleted profile
+     * and a new one that's still being set up when the app first opens.
+     */
+    const val PROFILE_MISSING_MESSAGE =
+        "Your profile isn't set up. Wait a moment and try again, or if you deleted it, create a new profile."
+
     /** Whether [userId] is on [lottery]'s waitlist and can still leave it, i.e. it hasn't been drawn yet. */
     fun canLeave(lottery: Waitlist, userId: String): Boolean =
         userId in lottery.joinedEntrantIds && !lottery.isDrawn
@@ -241,8 +248,8 @@ class FirestoreLotteryJoinRepository(
             check(lotteryDoc.exists()) { "This lottery no longer exists." }
             check(campsiteDoc.exists()) { "This campsite no longer exists." }
             // A deleted profile is only recreated on the next launch, so the device can
-            // still be here without one.
-            check(userDoc.exists()) { LotteryJoinPolicy.PROFILE_DELETED_MESSAGE }
+            // still be here without one. (A new user's profile can also still be saving.)
+            check(userDoc.exists()) { LotteryJoinPolicy.PROFILE_MISSING_MESSAGE }
             val lottery = readLottery(lotteryDoc)
             check(campsiteId in lottery.campsiteIds) { "This lottery isn't for this campsite." }
             LotteryJoinPolicy.requireCanJoin(lottery, userId, clock(), campsiteDoc.getString("ownerId"))
