@@ -138,6 +138,10 @@ object LotteryJoinPolicy {
         }
     }
 
+    /** Whether [userId] is on [lottery]'s waitlist and can still leave it, i.e. it hasn't been drawn yet. */
+    fun canLeave(lottery: Waitlist, userId: String): Boolean =
+        userId in lottery.joinedEntrantIds && !lottery.isDrawn
+
     /** @throws IllegalStateException with a message for the user if [userId] can't leave [lottery]. */
     fun requireCanLeave(lottery: Waitlist, userId: String) {
         check(userId in lottery.joinedEntrantIds) { "You're not on this lottery's waitlist." }

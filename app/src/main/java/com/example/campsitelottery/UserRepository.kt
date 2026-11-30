@@ -59,11 +59,13 @@ interface UserRepository {
     )
 
     /**
-     * Permanently deletes the profile stored under [userId] (US 8.1). Succeeds even
-     * if the profile does not exist.
+     * Permanently deletes the profile stored under [userId] (US 8.1), and takes the
+     * user off the waitlist of every lottery that hasn't been drawn yet, so they can't
+     * win one after deleting. Drawn lotteries keep their entrants. Succeeds even if
+     * the profile does not exist.
      *
      * @param userId the profile to delete.
-     * @param onSuccess called once the profile is gone.
+     * @param onSuccess called once the profile is gone and the user is off those lotteries.
      * @param onFailure receives the error if the profile could not be deleted.
      */
     fun deleteUser(

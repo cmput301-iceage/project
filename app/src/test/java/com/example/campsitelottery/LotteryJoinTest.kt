@@ -253,4 +253,26 @@ class LotteryJoinTest {
         assertEquals("offline", join(repo)?.message)
         assertFalse("me" in repo.peek("w1")!!.joinedEntrantIds)
     }
+
+    // canLeave decides which lotteries a deleted profile is taken off
+
+    @Test
+    fun canLeaveAnUndrawnLotteryYouJoined() {
+        assertTrue(LotteryJoinPolicy.canLeave(lottery(joined = listOf("me")), "me"))
+    }
+
+    @Test
+    fun canLeaveAfterRegistrationClosesIfNotDrawn() {
+        assertTrue(LotteryJoinPolicy.canLeave(lottery(closesInDays = -1, joined = listOf("me")), "me"))
+    }
+
+    @Test
+    fun cannotLeaveADrawnLottery() {
+        assertFalse(LotteryJoinPolicy.canLeave(lottery(joined = listOf("me"), drawn = true), "me"))
+    }
+
+    @Test
+    fun cannotLeaveALotteryYouAreNotOn() {
+        assertFalse(LotteryJoinPolicy.canLeave(lottery(joined = listOf("someoneElse")), "me"))
+    }
 }
