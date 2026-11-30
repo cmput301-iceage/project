@@ -55,8 +55,15 @@ object NotificationHelper {
         userState: UserState,
         type: String = "SYSTEM",
         waitlistId: String = "",
-        campsiteId: String = ""
+        campsiteId: String = "",
+        recipientUserId: String = ""
     ) {
+        if (recipientUserId.isNotBlank()) {
+            val currentDeviceId = DeviceIdentity.getDeviceId(context)
+            if (recipientUserId != currentDeviceId) {
+                return
+            }
+        }
         // check android notification permission
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -116,7 +123,8 @@ object NotificationHelper {
                     userState = UserState.Ready(user ?: User(userId = item.userId)),
                     type = item.type,
                     waitlistId = item.waitlistId,
-                    campsiteId = item.campsiteId
+                    campsiteId = item.campsiteId,
+                    recipientUserId = item.userId
                 )
             }
     }
