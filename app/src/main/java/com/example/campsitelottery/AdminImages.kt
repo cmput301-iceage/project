@@ -46,7 +46,11 @@ data class AdminImageItem(
     val key: String get() = "${kind.name}_$id"
 }
 
-/** The choices in Admin → Images' Filter menu. */
+/**
+ * The choices in Admin → Images' Filter menu.
+ *
+ * @property label the text shown in the menu.
+ */
 enum class ImageFilterMode(val label: String) {
     ALL("All Images"),
     CAMPSITES("Campsite Images"),
@@ -58,8 +62,11 @@ enum class ImageFilterMode(val label: String) {
 /** Builds, searches and sorts the images shown in Admin → Images. */
 object AdminImageList {
 
+    /** Shown for a campsite with no name. */
     const val UNNAMED_CAMPSITE = "Unnamed Campsite"
+    /** Shown for a user with no name. */
     const val UNNAMED_USER = "Unnamed user"
+    /** Shown when a campsite's owner can't be found. */
     const val UNKNOWN_OWNER = "Unknown Owner"
 
     /**
@@ -161,8 +168,11 @@ interface AdminImageRepository {
 
 /** Messages shown to the admin when removing a profile picture fails. */
 object AdminImageMessages {
+    /** The user's profile was deleted. */
     const val PROFILE_GONE = "This profile no longer exists."
+    /** Someone removed the picture first. */
     const val PICTURE_GONE = "This profile picture was already removed."
+    /** The user changed their picture after the admin opened it. */
     const val PICTURE_CHANGED = "This profile picture has changed. Check the new one before removing it."
 }
 

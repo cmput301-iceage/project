@@ -42,9 +42,13 @@ import java.util.Locale
  * The location is optional: an owner either enters both coordinates or leaves both empty.
  */
 object MapLocationPolicy {
+    /** Southernmost valid latitude, in degrees. */
     const val MIN_LATITUDE = -90.0
+    /** Northernmost valid latitude, in degrees. */
     const val MAX_LATITUDE = 90.0
+    /** Westernmost valid longitude, in degrees. */
     const val MIN_LONGITUDE = -180.0
+    /** Easternmost valid longitude, in degrees. */
     const val MAX_LONGITUDE = 180.0
 
     /**

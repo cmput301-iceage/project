@@ -25,6 +25,7 @@ object AppPolicyText {
     /** Shown at the bottom of the dialog. Update it whenever the text changes. */
     const val LAST_UPDATED = "November 16, 2026"
 
+    /** The policy's sections, in the order they're shown. */
     val sections: List<PolicySection> = listOf(
         PolicySection(
             "Your profile",

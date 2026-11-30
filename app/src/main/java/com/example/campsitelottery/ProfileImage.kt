@@ -221,6 +221,7 @@ fun ProfileAvatar(image: String?, name: String, size: Dp = 96.dp, modifier: Modi
 
 /** Opens a photo picker for a profile picture. Results go to the handlers given to [rememberProfileImagePicker]. */
 fun interface ProfileImagePicker {
+    /** Opens the photo picker. */
     fun pick()
 }
 

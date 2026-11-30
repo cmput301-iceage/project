@@ -190,3 +190,29 @@ replaces.
 "Implement User (1.4) 'See campsite summary (name, location, max occupation, rating)': show each campsite's rating on the home screen's campsite cards, and add tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
 
 "Finish Camp Owner (1.2) 'Provide campsite details' by letting owners set the campsite's map location, and show it on the campsite details screen; add tests." prompt. Claude, Opus 5.5, Anthropic, 28 Nov. 2026, https://claude.ai/code/session_01VqSN2Wo31mrrqLENxw3xpL
+
+
+KDOC COMMENTS (NOVEMBER 30, 2026, CLAUDE CODE SESSION)
+------------------------------------------------------
+
+Dokka reported 90 undocumented public declarations. Claude (Anthropic, Claude
+Opus 5.5) wrote KDoc comments for all of them, read from each function's code,
+so Dokka now reports none. Only comments were added; no code changed. Each
+file states this at the top with its estimated AI-generated share (from ~1% to
+~54% for BookingRepository.kt, whose data classes and interface had no KDoc).
+The generated HTML in app/build/dokka/html was then rebuilt from the updated
+comments.
+
+Files: AdminImages.kt, AdminImagesScreen.kt, AdminMessagesScreen.kt,
+AppPolicyText.kt, BookingPolicy.kt, BookingRepository.kt, CampsiteInfoScreen.kt,
+CampsiteMapLocation.kt, CampsiteQrCode.kt, EntrantListScreen.kt,
+FirestoreUserRepository.kt, InMemoryMessageRepository.kt, InfoRow.kt,
+LotteryDrawManager.kt, LotteryDrawWorker.kt, LotteryScreen.kt,
+MessagesInboxScreen.kt, NotificationHelper.kt, NotificationItem.kt,
+NotificationScreen.kt, OwnerViewLotteriesScreen.kt, OwnerViewLotteryDetails.kt,
+OwnerViewNotificationsScreen.kt, OwnerViewReservationDetailScreen.kt,
+OwnerViewReservationsScreen.kt, ProfileImage.kt, RatingPolicy.kt,
+ReservationScreen.kt, dateFormatter.kt, ui/theme/Color.kt, ui/theme/Theme.kt,
+ui/theme/Type.kt
+
+"Add the KDocs for everyone, regenerate the Dokka HTML and push to main." prompt. Claude, Opus 5.5, Anthropic, 30 Nov. 2026, Claude Code.

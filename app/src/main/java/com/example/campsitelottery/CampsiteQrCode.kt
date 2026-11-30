@@ -21,7 +21,9 @@ import java.net.URI
  */
 object CampsiteQrCode {
 
+    /** The link's scheme, the part before `://`. */
     const val SCHEME = "campsitelottery"
+    /** The link's host, the part between `://` and the campsite ID. */
     const val HOST = "campsite"
 
     /** Campsite IDs the app accepts from a QR code: Firestore auto IDs and the test data's IDs. */
